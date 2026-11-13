@@ -13,6 +13,8 @@ Every command is under `wp auditor`, run from the WordPress root. On a multisite
 
 Keep the output of `discover` and `network-export` out of the plugin repository.
 
+On a multisite network, `log export --all-sites`, `sync-sites` and `refresh-role --network` also run from **Network Admin > Settings > Auditor**, for super admins, when WP-CLI is not available.
+
 ## Log options
 
 `log list` and `log export` take the same filters:

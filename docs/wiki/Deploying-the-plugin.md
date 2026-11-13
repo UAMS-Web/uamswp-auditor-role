@@ -25,7 +25,7 @@ You need WordPress 6.8 or newer, PHP 8.2 or newer, WP-CLI, and write access to `
    wp auditor sync-sites
    ```
 
-   New sites get each login when they are created. `sync-sites` skips a login that has no user, and a site where the account is already a member keeps the role it has there, so check the count it reports for each login.
+   Or select **Sync logins to every site** on **Network Admin > Settings > Auditor**, which runs the same code. New sites get each login when they are created. `sync-sites` skips a login that has no user, and a site where the account is already a member keeps the role it has there, so check the count it reports for each login.
 9. **Optionally set an end date.** An administrator sets it on the account's **Edit User** screen. The account works through the whole of that day in the site's time zone; after it, the account cannot sign in and a live session ends on its next request.
 10. **Sign in as the auditor.** The admin bar shows **Read-only audit mode**, and a save on any screen answers *This account is in read-only audit mode. Changes are refused and recorded.*
 

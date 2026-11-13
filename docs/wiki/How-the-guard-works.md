@@ -20,6 +20,7 @@ Screens whose viewing is the exposure (raw options, exports, form entries, mail 
 ## Compensating controls
 
 - **An activity log per site** (`Log`), read on **Tools > Auditor log** by administrators only, with filters, CSV export and a retention setting (`LogViewer`, `Retention`). See [Reviewing the activity log](Reviewing-the-activity-log.md).
+- **Network tools for super admins** (`NetworkTools`) under **Network Admin > Settings > Auditor**: the log of every site as one CSV, the login sync and the role rewrite, without WP-CLI.
 - **An optional end date per account** (`Account`), after which the account cannot sign in.
 - **A Read-only audit mode badge** in the admin bar (`AdminBar`).
 

@@ -28,6 +28,7 @@ use UAMSWeb\AuditorRole\Log;
 use UAMSWeb\AuditorRole\LogViewer;
 use UAMSWeb\AuditorRole\MetaCaps;
 use UAMSWeb\AuditorRole\Network;
+use UAMSWeb\AuditorRole\NetworkTools;
 use UAMSWeb\AuditorRole\Plugin;
 use UAMSWeb\AuditorRole\Previews;
 use UAMSWeb\AuditorRole\RegenerateThumbnails;
@@ -67,6 +68,7 @@ it('boots every layer and registers the role and the translations on init', func
         ->and(has_action('shutdown', [Log::class, 'record_request']))->toBe(0)
         ->and(has_action('init', [Retention::class, 'schedule']))->toBe(20)
         ->and(has_action('admin_menu', [LogViewer::class, 'register_page']))->toBe(10)
+        ->and(has_action('network_admin_menu', [NetworkTools::class, 'register_page']))->toBe(10)
         ->and(has_action('wp_initialize_site', [Network::class, 'on_new_site']))->toBe(100)
         ->and(has_action('admin_bar_menu', [AdminBar::class, 'add_badge']))->toBe(0)
         ->and(has_filter('shortpixel/processorjs/disable', [ShortPixel::class, 'disable_processor']))->toBe(PHP_INT_MAX)
