@@ -201,6 +201,16 @@ it('shows the three tools, the configured logins and a result, escaped', functio
 
     foreach ([
         '<h1>Auditor tools</h1>',
+        '<h2>Export the log of every site</h2>',
+        '<p>One CSV with the activity log rows of every site that has the log, under one header row. Times are UTC. Leave a field empty to include everything.</p>',
+        '<label for="uamswp-auditor-network-login">Auditor login</label>',
+        '<label for="uamswp-auditor-network-from">From</label>',
+        '<label for="uamswp-auditor-network-to">To</label>',
+        '<label for="uamswp-auditor-network-event">Event</label>',
+        '<h2>Add the auditor logins to every site</h2>',
+        '<p>New sites get the logins when they are created, and an existing site when the auditor signs in or visits it. This adds them to every existing site now.</p>',
+        '<h2>Rewrite the Auditor role on every site</h2>',
+        '<p>Each site rewrites the role on its next page load after a plugin update. This rewrites it on every site now.</p>',
         '<div class="notice notice-info is-dismissible"><p>Logins synced: added to 2 sites.</p></div>',
         '<form method="post" action="https://example.test/wp-admin/admin-post.php">',
         '<input type="hidden" name="action" value="uamswp_auditor_role_network_export">',
@@ -280,7 +290,7 @@ it('streams the rows of every site with the log as one CSV with one header, then
     });
     $user = uamswp_auditor_role_user_with(7, 'audit', ['auditor']);
     Functions\expect('get_user_by')->once()->with('login', 'audit')->andReturn($user);
-    $_POST = ['login' => ' audit ', 'event' => 'view', 'from' => 'nonsense', 'to' => '2026-11-12'];
+    $_POST = ['login' => ' audit ', 'event' => 'view', 'from' => '2026-11-01', 'to' => '2026-11-12'];
     uamswp_auditor_role_g3_db()->results = [[uamswp_auditor_role_g3_row(4)], [uamswp_auditor_role_g3_row(9, '2026-11-06 10:00:00', 5)]];
 
     ob_start();
@@ -301,7 +311,7 @@ it('streams the rows of every site with the log as one CSV with one header, then
         ->and(UamswpAuditorRoleG5Record::$headers)->toBe(['Content-Type: text/csv; charset=utf-8', 'Content-Disposition: attachment; filename="auditor-log-all-sites-'.gmdate('Y-m-d').'.csv"'])
         ->and(UamswpAuditorRoleG5Record::$ended)->toBe(1)
         ->and(uamswp_auditor_role_g5_blogs())->toBe(['switch:1', 'restore', 'switch:3', 'restore', 'switch:5', 'restore'])
-        ->and(uamswp_auditor_role_g3_db()->prepared[0])->toBe("SELECT * FROM `wp_uamswp_auditor_log` WHERE 1=1 AND user_id = 7 AND logged_at <= '2026-11-12 23:59:59' AND event = 'view' ORDER BY id DESC LIMIT 1000 OFFSET 0");
+        ->and(uamswp_auditor_role_g3_db()->prepared[0])->toBe("SELECT * FROM `wp_uamswp_auditor_log` WHERE 1=1 AND user_id = 7 AND logged_at >= '2026-11-01 00:00:00' AND logged_at <= '2026-11-12 23:59:59' AND event = 'view' ORDER BY id DESC LIMIT 1000 OFFSET 0");
 });
 
 it('exports every auditor when no login is given', function (mixed $login): void {

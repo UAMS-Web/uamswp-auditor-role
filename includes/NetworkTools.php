@@ -76,10 +76,10 @@ final class NetworkTools
      */
     public static function notice(array $query): string
     {
-        $done = isset($query['done']) && is_string($query['done']) ? $query['done'] : '';
         $count = isset($query['count']) && is_numeric($query['count']) ? max(0, (int) $query['count']) : 0;
 
-        return match ($done) {
+        // A missing or non-string result matches no arm.
+        return match ($query['done'] ?? null) {
             /* translators: %s: number of site memberships added */
             'synced' => sprintf(_n('Logins synced: added to %s site.', 'Logins synced: added to %s sites.', $count, 'uamswp-auditor-role'), number_format_i18n($count)),
             /* translators: %s: number of sites */
@@ -166,7 +166,11 @@ final class NetworkTools
         // The nonce was verified above; each value is validated before use.
         $raw = wp_unslash($_POST); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing
         $login = isset($raw['login']) && is_string($raw['login']) ? sanitize_user($raw['login']) : '';
-        $user_id = 0;
+        $filters = LogQuery::filters([
+            'from' => $raw['from'] ?? null,
+            'to' => $raw['to'] ?? null,
+            'event' => $raw['event'] ?? null,
+        ]);
 
         if ($login !== '') {
             $user = get_user_by('login', $login);
@@ -175,15 +179,8 @@ final class NetworkTools
                 self::finish('unknown-login', 0);
             }
 
-            $user_id = $user->ID;
+            $filters['user_id'] = $user->ID;
         }
-
-        $filters = LogQuery::filters([
-            'user_id' => $user_id,
-            'from' => $raw['from'] ?? null,
-            'to' => $raw['to'] ?? null,
-            'event' => $raw['event'] ?? null,
-        ]);
 
         nocache_headers();
         self::send_header('Content-Type: text/csv; charset=utf-8');
