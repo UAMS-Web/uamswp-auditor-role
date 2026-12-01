@@ -4,7 +4,7 @@ Tags: audit, roles, read-only
 Requires at least: 6.8
 Tested up to: 7.0
 Requires PHP: 8.2
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -21,6 +21,11 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 3. Check the files against the release's `.sha256` list. See `docs/DEPLOY.md` in the repository.
 
 == Changelog ==
+
+= 0.4.0 =
+* Added: on a multisite network, Network Admin > Settings > Auditor lets a super admin export the activity log of every site as one CSV, add the configured auditor logins to every site, and rewrite the role on every site, without WP-CLI. Each tool runs the same code as `wp auditor log export --all-sites`, `sync-sites` and `refresh-role --network`.
+* Changed: the plugin reads its version from the plugin header, and the header credits UAMS Web Services.
+* The documentation for administrators is published to the GitHub wiki from `docs/wiki/`.
 
 = 0.3.0 =
 * Added: more screens are hidden from an Auditor: Settings > Connectors, the Customizer, the Site Editor and Fonts, Comments, ACF, Better Image Sizes, Regenerate Thumbnails, and the settings of Ajax Search Pro, Edit Flow, SEOPress, Genesis, UAMS Settings, WP Accessibility, Media Library Assistant, and the SEOPress and WP Mail SMTP setup wizards. A hidden-screen entry may end in `*` to match every page slug with that prefix.
