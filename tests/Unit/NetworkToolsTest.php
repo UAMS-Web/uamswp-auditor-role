@@ -307,7 +307,7 @@ it('streams the rows of every site with the log as one CSV with one header, then
 it('exports every auditor when no login is given', function (mixed $login): void {
     Functions\when('current_user_can')->justReturn(true);
     Functions\when('check_admin_referer')->justReturn(1);
-    Functions\when('nocache_headers')->justReturn(null);
+    Functions\when('nocache_headers')->justReturn();
     Functions\when('get_sites')->justReturn([(object) ['blog_id' => '1']]);
     Functions\when('get_option')->justReturn(Log::SCHEMA);
     Functions\expect('get_user_by')->never();
