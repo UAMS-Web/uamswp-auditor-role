@@ -20,7 +20,7 @@ Commands are WP-CLI, run from the WordPress root. Replace `<login>` with the aud
    wp auditor log export --auditor=<login> --all-sites --file=auditor-log-<login>.csv
    ```
 
-   Leave out `--all-sites` on a single site. Use `--auditor`, never `--user` (see [Troubleshooting](Troubleshooting.md#an-export-for-one-auditor-holds-every-auditors-rows)). Store the file with the audit's records.
+   Or, on a network, enter the login under **Auditor login** on **Network Admin > Settings > Auditor** and select **Export as CSV**. Leave out `--all-sites` on a single site. Use `--auditor`, never `--user` (see [Troubleshooting](Troubleshooting.md#an-export-for-one-auditor-holds-every-auditors-rows)). Store the file with the audit's records.
 5. **Remove the account:** `wp user delete <login> --yes` on a single site, or `wp user delete <login> --network --yes` across a network. To keep the account and end only its audit access, run `wp user remove-role <login> auditor` on each site instead.
 6. **Check:** `wp user get <login>` reports the user is gone, and the log still holds the rows under the login they were written with.
 

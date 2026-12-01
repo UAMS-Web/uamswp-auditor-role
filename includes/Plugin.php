@@ -31,6 +31,7 @@ final class Plugin
         Log::boot();
         Retention::boot();
         LogViewer::boot();
+        NetworkTools::boot();
         Network::boot();
         AdminBar::boot();
         ShortPixel::boot();

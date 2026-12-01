@@ -218,3 +218,18 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Why.** SEOPress redirects a user who can `manage_options` to its wizard while the option is `yes`, and deletes the option first. The role holds `manage_options` so settings screens can be read, and its delete is refused, so the redirect repeated on every admin screen until an administrator loaded one (#87). On the CI walk it sent all 38 of the main site's ordinary screens to the wizard.
 
 **Rejected.** Cancelling any redirect a plugin issues during `admin_init` on an Auditor's screen view (it reaches unknown plugins too, but cancels legitimate redirects with them). Taking SEOPress out of the CI walk (the defect stays on a real install).
+
+## 2026-11-13 The network jobs in the admin (area: operations)
+
+**Decision.**
+
+- **A super-admin screen under Network Admin > Settings > Auditor** (`NetworkTools`) runs three jobs that only WP-CLI ran: the log of every site as one CSV (`log export --all-sites`), adding the configured logins to every site (`sync-sites`), and rewriting the role on every site (`refresh-role --network`).
+- **Each tool calls the code its command calls** (`LogQuery::write_csv()`, `Network::sync_all()`, `Role::register()`), so the two routes cannot drift.
+- **Every tool needs `manage_network_options`** and its own nonce, checked in that order. The role never holds the capability, and the request guard refuses `admin-post.php` to an Auditor before either check.
+- **`discover` and `network-export` stay WP-CLI only** for now.
+
+**Why.** WP-CLI on a host can fail before WordPress loads (a `wp-config.php` the SSH user cannot read), which left the network jobs with no route at all.
+
+**Rejected.** A per-site screen for the sync and the refresh (both are network-wide). Batching the sync and refresh across requests (one request per run until a network's size shows it is needed).
+
+**Companion.** `docs/OPERATIONS.md`, `docs/DEPLOY.md`.

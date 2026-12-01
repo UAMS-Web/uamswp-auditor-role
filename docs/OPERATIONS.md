@@ -42,6 +42,7 @@ Sessions belong to the account, not to a site, so one command covers a whole net
 Export before the retention job prunes them (365 days by default; see [Retention](#retention)).
 
 - **In the admin, per site:** open **Tools > Auditor log**, choose the auditor under **Auditor**, select **Filter**, then **Export these rows as CSV**. The file holds only that auditor's rows on that site. On a multisite network, repeat it on each site the auditor used.
+- **In the admin, every site at once (multisite):** open **Network Admin > Settings > Auditor**, enter the login under **Auditor login**, then **Export as CSV**. The file holds only that auditor's rows, from every site with the log, under one header row. Super admins only.
 - **With WP-CLI, every site at once:**
 
   ```bash
@@ -74,6 +75,7 @@ The log keeps the rows after the account is gone, under the login and user ID th
 ### Where to read it
 
 - **The viewer:** **Tools > Auditor log** on each site, for administrators only (an Auditor never sees it). Filter by **Auditor**, a **From** and **To** date and an **Event**; times are UTC. **Export these rows as CSV** downloads what the filters select.
+- **Every site at once:** **Network Admin > Settings > Auditor** exports the rows of every site as one CSV, with the same filters, for super admins.
 - **WP-CLI:** `wp auditor log list` prints the newest rows on a site, and `--all-sites` covers a network.
 
   ```bash

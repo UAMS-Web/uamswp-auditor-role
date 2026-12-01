@@ -5,6 +5,7 @@ The activity log is a control only if someone reads it. Who reviews it is each d
 ## Where to read it
 
 - **In the admin:** **Tools > Auditor log** on each site, for administrators only. Filter by **Auditor**, **From**, **To** and **Event** (times are UTC), and **Export these rows as CSV** downloads what the filters select.
+- **Every site at once (multisite):** **Network Admin > Settings > Auditor**, for super admins only. **Export as CSV** downloads the rows of every site with the log under one header row, filtered by **Auditor login**, **From**, **To** and **Event**.
 - **With WP-CLI:** `wp auditor log list`, with `--auditor`, `--from`, `--to`, `--event`, and `--all-sites` on a network. For example:
 
   ```bash
