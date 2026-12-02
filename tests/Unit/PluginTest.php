@@ -29,6 +29,7 @@ use UAMSWeb\AuditorRole\LogViewer;
 use UAMSWeb\AuditorRole\MetaCaps;
 use UAMSWeb\AuditorRole\Network;
 use UAMSWeb\AuditorRole\NetworkTools;
+use UAMSWeb\AuditorRole\Notices;
 use UAMSWeb\AuditorRole\Plugin;
 use UAMSWeb\AuditorRole\Previews;
 use UAMSWeb\AuditorRole\RegenerateThumbnails;
@@ -71,6 +72,7 @@ it('boots every layer and registers the role and the translations on init', func
         ->and(has_action('network_admin_menu', [NetworkTools::class, 'register_page']))->toBe(10)
         ->and(has_action('wp_initialize_site', [Network::class, 'on_new_site']))->toBe(100)
         ->and(has_action('admin_bar_menu', [AdminBar::class, 'add_badge']))->toBe(0)
+        ->and(has_action('in_admin_header', [Notices::class, 'remove']))->toBe(PHP_INT_MAX)
         ->and(has_filter('shortpixel/processorjs/disable', [ShortPixel::class, 'disable_processor']))->toBe(PHP_INT_MAX)
         ->and(has_filter('media_row_actions', [BetterImageSizes::class, 'remove_row_action']))->toBe(PHP_INT_MAX)
         ->and(has_filter('attachment_fields_to_edit', [BetterImageSizes::class, 'remove_field']))->toBe(PHP_INT_MAX)

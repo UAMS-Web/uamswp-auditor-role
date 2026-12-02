@@ -233,3 +233,16 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** A per-site screen for the sync and the refresh (both are network-wide). Batching the sync and refresh across requests (one request per run until a network's size shows it is needed).
 
 **Companion.** `docs/OPERATIONS.md`, `docs/DEPLOY.md`.
+
+## 2026-12-02 No admin notices in an Auditor session (area: design)
+
+**Decision.**
+
+- **Every callback on `admin_notices`, `all_admin_notices`, `network_admin_notices` and `user_admin_notices` is removed in an Auditor session** (`Notices`), on `in_admin_header` at `PHP_INT_MAX`, just before WordPress prints them. Core's update nags go with every plugin's and theme's notices.
+- **Administrators keep every notice**, including this plugin's own fail-closed warnings, which print only when the plugin is not loaded and so never meet `Notices`.
+
+**Why.** The role can act on none of them, and a notice's dismiss link or button is a write the guard refuses, so a dismissible notice came back on every screen.
+
+**Rejected.** Removing notices for every user (a site-wide change outside this plugin's job, and it would hide the fail-closed warning). Keeping core's notices (the role can update nothing either). A filterable allowlist of notices to keep (no notice found that an Auditor needs).
+
+**Companion.** The wiki page How the guard works.

@@ -23,6 +23,7 @@ Screens whose viewing is the exposure (raw options, exports, form entries, mail 
 - **Network tools for super admins** (`NetworkTools`) under **Network Admin > Settings > Auditor**: the log of every site as one CSV, the login sync and the role rewrite, without WP-CLI.
 - **An optional end date per account** (`Account`), after which the account cannot sign in.
 - **A Read-only audit mode badge** in the admin bar (`AdminBar`).
+- **No admin notices** on an Auditor's screens (`Notices`): core's update nags and every plugin's and theme's notices are removed, since the role can act on none of them and a notice's dismiss link is a refused write. Administrators see every notice as before.
 
 ## What it does not cover
 
