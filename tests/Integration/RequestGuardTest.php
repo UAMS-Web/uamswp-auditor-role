@@ -175,6 +175,70 @@ final class RequestGuardTest extends IntegrationTestCase
         $this->assertSame('Changed', get_the_title($this->post));
     }
 
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function login_actions(): array
+    {
+        return [
+            'the sign-in screen' => ['login', true],
+            'a post password' => ['postpass', true],
+            'a password reset' => ['rp', true],
+            'signing out' => ['logout', false],
+            'a User Switching switch back' => ['switch_to_olduser', false],
+        ];
+    }
+
+    /**
+     * WordPress works out the current user from a real auth cookie, as it does
+     * before `init` on `wp-login.php`. Signed in there, every plugin's `init`
+     * handler would run as the auditor, with `manage_options` and no guard.
+     *
+     * @dataProvider login_actions
+     */
+    public function test_an_auditor_cookie_on_wp_login_signs_in_only_where_the_guard_runs(string $action, bool $signed_out): void
+    {
+        $GLOBALS['pagenow'] = 'wp-login.php';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_REQUEST = ['action' => $action];
+
+        $this->signed_in_by_cookie($this->auditor, function () use ($signed_out): void {
+            $this->assertSame($signed_out ? 0 : $this->auditor, wp_get_current_user()->ID);
+            $this->assertSame(! $signed_out, current_user_can('manage_options'));
+            $this->assertSame(! $signed_out, Session::is_auditor());
+        });
+    }
+
+    public function test_an_administrator_cookie_on_wp_login_stays_signed_in(): void
+    {
+        $GLOBALS['pagenow'] = 'wp-login.php';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_REQUEST = ['action' => 'login'];
+
+        $this->signed_in_by_cookie($this->admin, function (): void {
+            $this->assertSame($this->admin, wp_get_current_user()->ID);
+        });
+    }
+
+    /**
+     * Run a callback while WordPress works the current user out afresh from a
+     * real logged-in cookie for the user given.
+     */
+    private function signed_in_by_cookie(int $user_id, callable $callback): void
+    {
+        $name = constant('LOGGED_IN_COOKIE');
+        $this->assertIsString($name);
+        $_COOKIE[$name] = wp_generate_auth_cookie($user_id, time() + HOUR_IN_SECONDS, 'logged_in');
+        $GLOBALS['current_user'] = null;
+
+        try {
+            $callback();
+        } finally {
+            unset($_COOKIE[$name]);
+            wp_set_current_user(0);
+        }
+    }
+
     public function test_an_auditor_rest_read_is_allowed(): void
     {
         wp_set_current_user($this->auditor);

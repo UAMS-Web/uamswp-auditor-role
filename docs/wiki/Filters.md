@@ -13,7 +13,7 @@ A deployment changes the role through these filters, from a small must-use file 
 | `uamswp_auditor_role_ajax_actions` | The allowlisted AJAX actions. Add one only after reading what it does. |
 | `uamswp_auditor_role_get_actions` | The `action` values an admin GET may carry. |
 | `uamswp_auditor_role_allow_query` | Lets one refused statement through; see [Allowing a refused write](#allowing-a-refused-write). |
-| `uamswp_auditor_role_exempt_login_actions` | The `wp-login.php` actions that are not an Auditor session. |
+| `uamswp_auditor_role_exempt_login_actions` | The `wp-login.php` actions that are not an Auditor session. An Auditor's request for one runs signed out. |
 | `uamswp_auditor_role_logins` | The multisite logins, after `UAMSWP_AUDITOR_ROLE_LOGINS`. |
 
 A changed capability list rewrites the stored role on each site at that site's next request. `wp auditor refresh-role` (`--network` on a multisite network) rewrites it at once.

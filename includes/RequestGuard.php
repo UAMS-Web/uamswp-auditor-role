@@ -115,6 +115,7 @@ final class RequestGuard
         add_action('init', [self::class, 'check'], PHP_INT_MIN);
         add_filter('rest_pre_dispatch', [self::class, 'rest_pre_dispatch'], PHP_INT_MIN, 3);
         add_filter('authenticate', [self::class, 'refuse_xmlrpc'], PHP_INT_MAX);
+        add_filter('determine_current_user', [self::class, 'sign_out_exempt_login'], PHP_INT_MAX);
         add_action('admin_init', [self::class, 'remove_heartbeat_writes']);
     }
 
@@ -277,6 +278,27 @@ final class RequestGuard
             __('This account is in read-only audit mode.', 'uamswp-auditor-role'),
             ['status' => 403]
         );
+    }
+
+    /**
+     * Run an Auditor's request for a sign-in or password-reset action on
+     * `wp-login.php` signed out.
+     *
+     * Neither the guard nor the log covers those actions, so a reset by email
+     * can write the new password. Left signed in, every plugin's `init` and
+     * `wp_loaded` handler would run as the auditor, with `manage_options` and
+     * no guard: a request to `wp-login.php` could carry any plugin's action
+     * and leave no row. Signed out, it carries a visitor's rights. Core signs
+     * the account in from its cookie or its password on its own, without the
+     * current user.
+     */
+    public static function sign_out_exempt_login(mixed $user_id): mixed
+    {
+        if (! is_int($user_id) || ! Session::is_exempt_login()) {
+            return $user_id;
+        }
+
+        return Role::user_is_auditor(get_userdata($user_id)) ? 0 : $user_id;
     }
 
     /**
