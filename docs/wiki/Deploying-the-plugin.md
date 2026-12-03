@@ -1,4 +1,4 @@
-Written against v0.4.0.
+Written against v0.5.0.
 
 At the end of this walkthrough the plugin runs as a must-use plugin on the install, its files are checked against the release, and an Auditor account can sign in and see the **Read-only audit mode** badge in the admin bar. The full procedure, including removal, is [`docs/DEPLOY.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/DEPLOY.md).
 

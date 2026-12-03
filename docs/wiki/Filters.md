@@ -1,4 +1,4 @@
-Written against v0.4.0.
+Written against v0.5.0.
 
 A deployment changes the role through these filters, from a small must-use file of the install's own rather than by editing the plugin. A list filter receives the plugin's default list and returns the list to use, so a callback adds to the list it receives rather than returning a new one: returning a shorter list removes defaults, which for the hidden screens and the allowlists changes what the guard lets through.
 
