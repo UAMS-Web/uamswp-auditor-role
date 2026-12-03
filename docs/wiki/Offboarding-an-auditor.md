@@ -20,6 +20,8 @@ Compute the date with `wp_date()` as above, not with the shell's `date`: the end
 wp eval '$u = get_user_by("login", "<login>"); var_dump(UAMSWeb\AuditorRole\Account::is_expired($u->ID));'   # bool(true)
 ```
 
+The value must be a `Y-m-d` date that exists on the calendar. Any other value set by hand (`12/31/2026`, `2026-02-30`, a word) is read as an end date that has already passed, so the account is refused and its profile screen says the date cannot be read.
+
 On a multisite network the end date is one value for the account on every site.
 
 ## 2. Stop the network adding the login back (multisite only)

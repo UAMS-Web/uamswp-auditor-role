@@ -260,3 +260,17 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Adding each plugin's node ID to the removal list (it missed an item installed only on the server). Keeping every child of the site menu (a plugin's action can sit there).
 
 **Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 An end date that cannot be read has passed (area: security)
+
+**Decision.**
+
+- **An account whose end date is set but is not a `Y-m-d` date on the calendar is expired** (`Account::has_unreadable_end_date()`): a sign-in is refused and a live session ended, as for a date that has passed. The log row names it `end date unreadable`.
+- **The end date field on the account's profile says the stored date cannot be read**, so an administrator sees why the account is refused and can set a date or clear it.
+- **An empty value is still no end date.**
+
+**Why.** `wp user meta update` takes any text, and the offboarding guide sets the end date that way. A date in another format (`12/31/2026`) was read as no end date, so an account someone meant to close stayed open with nothing to show it, and the profile field showed it as empty.
+
+**Rejected.** Reading other date formats (each one guessed is a format someone else reads differently).
+
+**Companion.** The wiki page Offboarding an auditor.

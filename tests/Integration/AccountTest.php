@@ -77,6 +77,21 @@ final class AccountTest extends IntegrationTestCase
         $this->assertSame('uamswp_auditor_role_expired', $refused->get_error_code());
     }
 
+    /**
+     * An end date set by hand in another format, as `wp user meta update`
+     * takes any text: the account is refused, never left open.
+     */
+    public function test_an_account_whose_end_date_cannot_be_read_is_refused(): void
+    {
+        foreach (['12/31/2099', '2099-02-30', 'next week'] as $stored) {
+            update_user_meta($this->auditor, Account::END_DATE, $stored);
+            $refused = $this->sign_in();
+
+            $this->assertInstanceOf(WP_Error::class, $refused, $stored);
+            $this->assertSame('uamswp_auditor_role_expired', $refused->get_error_code(), $stored);
+        }
+    }
+
     public function test_an_account_with_no_end_date_never_expires(): void
     {
         delete_user_meta($this->auditor, Account::END_DATE);
