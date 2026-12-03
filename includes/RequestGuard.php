@@ -113,6 +113,7 @@ final class RequestGuard
     {
         add_action('plugins_loaded', [self::class, 'check'], PHP_INT_MIN);
         add_action('init', [self::class, 'check'], PHP_INT_MIN);
+        add_action('init', [self::class, 'keep_cron_out'], PHP_INT_MIN);
         add_filter('rest_pre_dispatch', [self::class, 'rest_pre_dispatch'], PHP_INT_MIN, 3);
         add_filter('authenticate', [self::class, 'refuse_xmlrpc'], PHP_INT_MAX);
         add_action('admin_init', [self::class, 'remove_heartbeat_writes']);
@@ -157,6 +158,14 @@ final class RequestGuard
 
         if ($script === 'xmlrpc.php') {
             return 'xmlrpc';
+        }
+
+        // A cron run started by an Auditor runs each due job as the auditor,
+        // with `manage_options`. The guard refuses the job's lock and its
+        // reschedule, so the job stays due and runs again on every request:
+        // its mail and remote calls repeat. Real cron requests carry no cookie.
+        if ($script === 'wp-cron.php') {
+            return 'cron';
         }
 
         if ($script === 'wp-login.php') {
@@ -248,6 +257,19 @@ final class RequestGuard
         $actions = apply_filters('uamswp_auditor_role_ajax_actions', $defaults);
 
         return is_array($actions) ? array_values(array_filter($actions, is_string(...))) : $defaults;
+    }
+
+    /**
+     * Start no cron run from an Auditor's request. Core schedules one from
+     * `init` on every request, and with `ALTERNATE_WP_CRON` it runs the due
+     * jobs inside the request itself, as the auditor. Another visitor's
+     * request starts the run instead.
+     */
+    public static function keep_cron_out(): void
+    {
+        if (Session::is_auditor()) {
+            remove_action('init', 'wp_cron');
+        }
     }
 
     /**

@@ -76,6 +76,7 @@ final class RequestGuardTest extends IntegrationTestCase
             'post untrash' => ['post.php', 'GET', ['action' => 'untrash', 'post' => '1', '_wpnonce' => 'n']],
             'theme switch' => ['themes.php', 'GET', ['action' => 'activate', 'stylesheet' => 'twentytwentyfive', '_wpnonce' => 'n']],
             'nonce-bearing GET not on the list' => ['tools.php', 'GET', ['page' => 'crontrol_admin_manage_page', 'crontrol_action' => 'run-cron', '_wpnonce' => 'n']],
+            'a cron run' => ['wp-cron.php', 'GET', []],
         ];
     }
 
@@ -173,6 +174,53 @@ final class RequestGuardTest extends IntegrationTestCase
 
         $this->assertSame(200, rest_do_request($request)->get_status());
         $this->assertSame('Changed', get_the_title($this->post));
+    }
+
+    public function test_an_auditor_request_starts_no_cron_run(): void
+    {
+        $this->assertSame(10, has_action('init', 'wp_cron'));
+
+        // The hook is put back as it was, without re-adding core's callback.
+        $saved = clone self::init_hook();
+
+        try {
+            wp_set_current_user($this->admin);
+            RequestGuard::keep_cron_out();
+            $this->assertSame(10, has_action('init', 'wp_cron'), 'An administrator request starts cron as before.');
+
+            $this->forget();
+            wp_set_current_user($this->auditor);
+            RequestGuard::keep_cron_out();
+            $this->assertFalse(has_action('init', 'wp_cron'), 'An Auditor request starts no cron run.');
+        } finally {
+            self::set_init_hook($saved);
+        }
+    }
+
+    /**
+     * The `init` hook, which every WordPress load has.
+     */
+    private static function init_hook(): \WP_Hook
+    {
+        $filters = $GLOBALS['wp_filter'] ?? null;
+        $hook = is_array($filters) ? ($filters['init'] ?? null) : null;
+
+        return $hook instanceof \WP_Hook ? $hook : throw new \RuntimeException('No init hook.');
+    }
+
+    /**
+     * Put the `init` hook back.
+     */
+    private static function set_init_hook(\WP_Hook $hook): void
+    {
+        $filters = $GLOBALS['wp_filter'] ?? null;
+
+        if (! is_array($filters)) {
+            throw new \RuntimeException('No hooks.');
+        }
+
+        $filters['init'] = $hook;
+        $GLOBALS['wp_filter'] = $filters;
     }
 
     public function test_an_auditor_rest_read_is_allowed(): void

@@ -260,3 +260,16 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Adding each plugin's node ID to the removal list (it missed an item installed only on the server). Keeping every child of the site menu (a plugin's action can sit there).
 
 **Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 No cron run from an Auditor session (area: security)
+
+**Decision.**
+
+- **An Auditor's request to `wp-cron.php` is refused** (`cron`), whatever its method. A real cron request, from WordPress's own loopback or a server's scheduler, carries no auth cookie and is unaffected.
+- **An Auditor's request starts no cron run.** `RequestGuard::keep_cron_out()` removes core's `wp_cron` from `init` for the request, which also keeps `ALTERNATE_WP_CRON` from running the due jobs inside it. Another visitor's request starts the run instead.
+
+**Why.** A cron run in an Auditor session runs each due job as the auditor, with `manage_options`. The guard refuses the job's lock, its reschedule and its unschedule, so the job stays due, and `wp-cron.php` runs it again on every request: a job's mail, webhooks and remote calls repeated on demand, and each run stopped partway.
+
+**Rejected.** Letting cron run with the guard on (the refused writes are what make the job repeat).
+
+**Companion.** The wiki page How the guard works.
