@@ -4,7 +4,7 @@ Tags: audit, roles, read-only
 Requires at least: 6.8
 Tested up to: 7.0
 Requires PHP: 8.2
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -21,6 +21,9 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 3. Check the files against the release's `.sha256` list. See `docs/DEPLOY.md` in the repository.
 
 == Changelog ==
+
+= 0.5.1 =
+* Changed: the Read-only audit mode badge has no hover text, and a refused change answers "This account is in read-only audit mode." for screens, AJAX and REST alike.
 
 = 0.5.0 =
 * Added: an Auditor sees no admin notices. WordPress core's update nags and every plugin's and theme's notices are removed, since the role can act on none of them and a notice's dismiss link is a refused write. Administrators see every notice as before.

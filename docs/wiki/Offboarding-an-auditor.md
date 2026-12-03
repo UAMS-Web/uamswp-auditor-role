@@ -1,4 +1,4 @@
-Written against v0.5.0.
+Written against v0.5.1.
 
 An Auditor account has no end date unless one is set, so ending an auditor's access is a deliberate step. The order matters: the account is locked first so it can do nothing while the rest happens, and its log rows are exported before the account is removed, because the export looks the account up by login. Every command and its check are in [Offboarding an auditor in `docs/OPERATIONS.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/OPERATIONS.md#offboarding-an-auditor).
 
