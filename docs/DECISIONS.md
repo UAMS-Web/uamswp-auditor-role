@@ -260,3 +260,20 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Adding each plugin's node ID to the removal list (it missed an item installed only on the server). Keeping every child of the site menu (a plugin's action can sit there).
 
 **Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 REST reads outside core's namespaces are refused (area: security)
+
+**Decision.**
+
+- **An Auditor's REST read is refused unless its route is in an allowed namespace**: the API's index, `wp/v2`, `oembed/1.0`, `wp-block-editor/v1` and `wp-site-health/v1`. Every plugin's namespace is refused, as every plugin's AJAX action already is.
+- **`/wp-site-health/v1/directory-sizes` is refused inside its allowed namespace**, because only the hidden Site Health Info tab reads it.
+- **The check runs on `rest_dispatch_request` at `PHP_INT_MAX`** and reads the route WordPress matched, not the path as sent: core matches a path to a route without regard to case, so `/Ninja-Forms-Submissions/...` reaches the same route.
+- **A refused read is logged as `rest-hidden:<path>` only when the API is serving the request.** The block editor preloads routes while a screen loads, and that page view is not a refusal.
+- **`uamswp_auditor_role_rest_namespaces`** lets a deployment add a namespace.
+- **Allowed REST reads are still not logged**, as before, so the block editor's many reads per screen do not fill the log.
+
+**Why.** Before this, the request layer refused only REST writes. A plugin's read route gated on `manage_options`, which the role holds, returned what the plugin's hidden screen shows: Ninja Forms' `GET /wp-json/ninja-forms-submissions/submissions/get` returned form submissions, with no row in the log.
+
+**Rejected.** A denylist of known plugin routes (it misses the next plugin, the reason the AJAX list is an allowlist). Checking the path as sent (bypassed by changing its case). `wp-abilities/v1` in the allowed list (its `run` route executes an ability on a GET, and `core/get-environment-info` reports what the hidden Info tab shows).
+
+**Companion.** The wiki pages How the guard works and Filters.
