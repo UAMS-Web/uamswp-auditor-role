@@ -245,12 +245,33 @@ it('passes a REST read in a core namespace for an Auditor, keeping any other res
         ->and(RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', $route), $route))->toBe('kept')
         ->and(RequestGuard::refusal())->toBeNull();
 })->with([
-    'the index' => ['/', ''],
+    'a namespace index' => ['/wp/v2', 'wp/v2'],
     'posts' => ['/wp/v2/posts', 'wp/v2'],
     'embeds' => ['/oembed/1.0/proxy', 'oembed/1.0'],
     'editor' => ['/wp-block-editor/v1/url-details', 'wp-block-editor/v1'],
     'a Site Health test' => ['/wp-site-health/v1/tests/loopback-requests', 'wp-site-health/v1'],
 ]);
+
+it('passes the API index, which core registers with no namespace, unless a deployment drops it', function (): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes(['/' => []]);
+    Functions\when('wp_is_serving_rest_request')->justReturn(true);
+    Functions\when('__')->returnArg();
+
+    expect(RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', '/'), '/'))->toBe('kept');
+
+    Filters\expectApplied('uamswp_auditor_role_rest_namespaces')->andReturn(['wp/v2']);
+    expect(RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', '/'), '/'))->toBeInstanceOf(WP_Error::class);
+});
+
+it('refuses a route other than the index that has no namespace', function (): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes(['/batch/v1' => []]);
+    Functions\when('wp_is_serving_rest_request')->justReturn(false);
+    Functions\when('__')->returnArg();
+
+    expect(RequestGuard::rest_dispatch_request(null, null, '/batch/v1'))->toBeInstanceOf(WP_Error::class);
+});
 
 it('refuses a REST read outside the allowed namespaces for an Auditor, logging the path as sent', function (): void {
     uamswp_auditor_role_as(true);

@@ -183,6 +183,17 @@ final class RequestGuardTest extends IntegrationTestCase
     }
 
     /**
+     * Core registers the index with no namespace option; it lists the routes
+     * and returns no data, so it stays open.
+     */
+    public function test_an_auditor_reads_the_api_index(): void
+    {
+        wp_set_current_user($this->auditor);
+
+        $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/'))->get_status());
+    }
+
+    /**
      * A plugin's read route gated on `manage_options`, as Ninja Forms gates its
      * submissions: the role holds the capability, so only the namespace check
      * stands between an Auditor and the entries.

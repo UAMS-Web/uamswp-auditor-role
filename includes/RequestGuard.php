@@ -337,8 +337,9 @@ final class RequestGuard
             return $result;
         }
 
+        // Core registers the API's index, `/`, with no namespace option.
         $options = rest_get_server()->get_route_options($route);
-        $namespace = is_array($options) && isset($options['namespace']) && is_string($options['namespace']) ? $options['namespace'] : null;
+        $namespace = is_array($options) && isset($options['namespace']) && is_string($options['namespace']) ? $options['namespace'] : ($route === '/' ? '' : null);
 
         if ($namespace !== null && in_array($namespace, self::rest_namespaces(), true) && ! in_array($route, self::rest_hidden_routes(), true)) {
             return $result;
