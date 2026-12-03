@@ -22,7 +22,8 @@ Screens whose viewing is the exposure (raw options, exports, form entries, mail 
 - **An activity log per site** (`Log`), read on **Tools > Auditor log** by administrators only, with filters, CSV export and a retention setting (`LogViewer`, `Retention`). See [Reviewing the activity log](Reviewing-the-activity-log.md).
 - **Network tools for super admins** (`NetworkTools`) under **Network Admin > Settings > Auditor**: the log of every site as one CSV, the login sync and the role rewrite, without WP-CLI.
 - **An optional end date per account** (`Account`), after which the account cannot sign in.
-- **A Read-only audit mode badge** in the admin bar (`AdminBar`).
+- **A Read-only audit mode badge** in the admin bar (`AdminBar`). The rest of an Auditor's admin bar is WordPress core's own items only: the WordPress logo, My Sites, the site menu, the command palette, the view and edit links, search and the account menu. Every plugin's and theme's item goes (an SEO menu, a mail plugin's alert, a cache menu), as do core's "+ New", comments, updates, Customizer and Site Editor items. A deployment keeps another item through [`uamswp_auditor_role_admin_bar_nodes`](Filters.md).
+- **No admin notices** on an Auditor's screens (`Notices`): core's update nags and every plugin's and theme's notices are removed, since the role can act on none of them and a notice's dismiss link is a refused write. Administrators see every notice as before.
 
 ## What it does not cover
 

@@ -233,3 +233,30 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** A per-site screen for the sync and the refresh (both are network-wide). Batching the sync and refresh across requests (one request per run until a network's size shows it is needed).
 
 **Companion.** `docs/OPERATIONS.md`, `docs/DEPLOY.md`.
+
+## 2026-12-02 No admin notices in an Auditor session (area: design)
+
+**Decision.**
+
+- **Every callback on `admin_notices`, `all_admin_notices`, `network_admin_notices` and `user_admin_notices` is removed in an Auditor session** (`Notices`), on `in_admin_header` at `PHP_INT_MAX`, just before WordPress prints them. Core's update nags go with every plugin's and theme's notices.
+- **Administrators keep every notice**, including this plugin's own fail-closed warnings, which print only when the plugin is not loaded and so never meet `Notices`.
+
+**Why.** The role can act on none of them, and a notice's dismiss link or button is a write the guard refuses, so a dismissible notice came back on every screen.
+
+**Rejected.** Removing notices for every user (a site-wide change outside this plugin's job, and it would hide the fail-closed warning). Keeping core's notices (the role can update nothing either). A filterable allowlist of notices to keep (no notice found that an Auditor needs).
+
+**Companion.** The wiki page How the guard works.
+
+## 2026-12-02 An Auditor's admin bar keeps core's items only (area: design)
+
+**Decision.**
+
+- **The admin bar keeps a fixed list of core node IDs and removes every other node** for an Auditor (`AdminBar::kept_nodes()`, `kept_trees()`), in place of the list of nodes to remove (`new-content`, `fwp-cache`, `comments`). Kept: the toggle, the WordPress logo, My Sites and the account menu with everything under them; the site menu's Dashboard, Visit Site and Plugins; the command palette; the view, edit, preview and archive links; search; the recovery-mode notice; and the badge.
+- **The removal runs on `wp_before_admin_bar_render` at `PHP_INT_MAX`**, not `admin_bar_menu`, so a plugin that adds its node on the render action is removed too.
+- **`uamswp_auditor_role_admin_bar_nodes`** lets a deployment keep another node by ID.
+
+**Why.** Plugins put status and alert items in the bar (SEOPress's noindex warning, WP Mail SMTP's alert, a data-layer status item found only on the server), which the role cannot act on, and naming each one missed the next. A keep-list removes the item no one has seen yet.
+
+**Rejected.** Adding each plugin's node ID to the removal list (it missed an item installed only on the server). Keeping every child of the site menu (a plugin's action can sit there).
+
+**Companion.** The wiki pages How the guard works and Filters.
