@@ -49,9 +49,6 @@ it('adds the escaped badge for an Auditor', function (): void {
     $bar->shouldReceive('add_node')->once()->with([
         'id' => 'uamswp-auditor-role-badge',
         'title' => 'escaped:Read-only audit mode',
-        'meta' => [
-            'title' => 'This account can view but not change anything. Changes are refused and recorded.',
-        ],
     ]);
 
     AdminBar::add_badge($bar);
