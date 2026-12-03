@@ -11,7 +11,7 @@ The role holds `manage_options` so that settings screens open, which means capab
 | Capabilities | `MetaCaps` | Every never-granted capability and every acting meta capability (`activate_plugin`, `delete_post`, `create_app_password`, ...), mapped to `do_not_allow`. |
 | Database | `DatabaseGuard` | Every statement that is not a read, through the `query` filter, during an Auditor session. The plugin's own writes (its log, the session token, adding a configured login) pass through `DatabaseGuard::bypass()`. |
 
-A refused request answers `403`. A screen shows *This account is in read-only audit mode. Changes are refused and recorded.*; an AJAX or REST request gets the same message with the error code `uamswp_auditor_role_read_only`.
+A refused request answers `403`. A screen shows *This account is in read-only audit mode.*; an AJAX or REST request gets the same message with the error code `uamswp_auditor_role_read_only`.
 
 ## Hidden screens
 

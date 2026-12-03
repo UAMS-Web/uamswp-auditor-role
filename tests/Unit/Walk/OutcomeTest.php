@@ -15,7 +15,7 @@ it('sorts a response by what the plugin did with it', function (string $body, st
     expect(Outcome::of($body))->toBe($outcome);
 })->with([
     'a hidden screen' => ['<div class="wp-die-message">This screen is hidden from Auditor accounts because it can show secrets or personal data.</div>', 'hidden'],
-    'a refused screen' => ['<div class="wp-die-message">This account is in read-only audit mode. Changes are refused and recorded.</div>', 'refused'],
+    'a refused screen' => ['<div class="wp-die-message">This account is in read-only audit mode.</div>', 'refused'],
     'a refused AJAX action' => ['{"success":false,"data":{"code":"uamswp_auditor_role_read_only","message":"x"}}', 'refused'],
     'core refusing a screen' => ['<div class="wp-die-message">Sorry, you are not allowed to access this page.</div>', 'none'],
     'a served screen' => ['<h1>Dashboard</h1>', 'none'],

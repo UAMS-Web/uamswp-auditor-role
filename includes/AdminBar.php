@@ -83,9 +83,6 @@ final class AdminBar
         $bar->add_node([
             'id' => self::NODE,
             'title' => esc_html__('Read-only audit mode', 'uamswp-auditor-role'),
-            'meta' => [
-                'title' => __('This account can view but not change anything. Changes are refused and recorded.', 'uamswp-auditor-role'),
-            ],
         ]);
     }
 

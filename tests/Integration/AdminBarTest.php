@@ -48,8 +48,7 @@ final class AdminBarTest extends IntegrationTestCase
         $meta = (array) ($data['meta'] ?? []);
 
         $this->assertSame('Read-only audit mode', $data['title'] ?? null);
-        $this->assertIsString($meta['title'] ?? null);
-        $this->assertStringContainsString('Changes are refused and recorded', $meta['title']);
+        $this->assertArrayNotHasKey('title', $meta);
     }
 
     public function test_an_administrator_does_not(): void
