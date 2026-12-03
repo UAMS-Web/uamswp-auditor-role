@@ -290,4 +290,16 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 
 **Rejected.** Keeping the guard on for exempt actions (a reset by email from a browser still signed in would report success while the database refused the new password). Narrowing the list to the reset actions (any exempt action opened the same window).
 
+## 2026-12-03 A custom sign-in path is wp-login.php from the start of the request (area: security)
+
+**Decision.**
+
+- **`Session::script()` names a request for a custom sign-in path `wp-login.php`**, before any plugin does, so the request guard, the exempt sign-in actions and the log treat it as the sign-in screen.
+- **WPS Hide Login's path is found as that plugin finds it**: the site's `whl_page`, else the network's when the plugin is active across the network, else `login`, under the site's home path. None while the plugin is not loaded.
+- **`uamswp_auditor_role_login_paths`** adds another plugin's path. The list is held once every plugin has loaded.
+
+**Why.** WPS Hide Login sets `$pagenow` to `wp-login.php` on `plugins_loaded` at 9999, after the request guard checks the request on `plugins_loaded` at `PHP_INT_MIN`. The guard read `/uams-login/` as `index.php` and refused a POST from a browser still signed in as an Auditor (a password reset, a post password, a sign-in over a live session) as `method:POST`, and logged it under `index.php` (#144).
+
+**Rejected.** Checking later than `plugins_loaded` (a regular plugin's own `plugins_loaded` handler would run first). Reading WPS Hide Login's query-string form for a site without pretty permalinks (UAMS sites have them; the filter covers it).
+
 **Companion.** The wiki page Filters.
