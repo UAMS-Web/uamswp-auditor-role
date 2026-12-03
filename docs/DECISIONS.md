@@ -260,3 +260,17 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Adding each plugin's node ID to the removal list (it missed an item installed only on the server). Keeping every child of the site menu (a plugin's action can sit there).
 
 **Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 A log row is fitted to its columns, and a failed save is reported (area: security)
+
+**Decision.**
+
+- **Every text value in a log row goes through wpdb's `strip_invalid_text_for_column()` before the insert**, after the existing byte cuts. It drops what the column cannot store and trims to the column, which is the check the insert itself runs.
+- **An insert that still fails writes one line to the PHP error log**, naming the event, the user ID and the database's error. No fallback row is written: by then the table itself is the problem.
+- **A row's values are worked out before the database guard's bypass opens**, so no other plugin's filter runs while it is open.
+
+**Why.** wpdb refuses a whole row, quietly, when one value holds a character its column cannot store. The page name, the URL and a refused action come from the auditor, so `?page=` with a long run of accented letters (cut mid-character at 191 bytes), `admin-ajax.php?action=%FF`, or a raw high byte in the URL kept a page view or a refused attempt out of the log, and nothing said so.
+
+**Rejected.** Cutting by characters with `mb_substr()` alone (a byte that is not UTF-8 still fails the row). A fallback row on failure (it would meet the same table problem).
+
+**Companion.** The wiki page Troubleshooting.
