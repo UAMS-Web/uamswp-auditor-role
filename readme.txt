@@ -18,7 +18,7 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 
 1. Unzip the release into `/wp-content/mu-plugins/`, creating `mu-plugins/uamswp-auditor-role/`.
 2. Copy `mu-plugins/uamswp-auditor-role/loader/uamswp-auditor-role-loader.php` to `mu-plugins/`.
-3. Check the files against the release's `.sha256` list. See `docs/DEPLOY.md` in the repository.
+3. Check the files against the release's `.sha256` list. See https://github.com/UAMS-Web/uamswp-auditor-role/wiki/Deploying-the-plugin
 
 == Changelog ==
 
@@ -45,7 +45,7 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 
 = 0.2.2 =
 * Security: while regular plugins load, before a login cookie can be validated, a cookie that names an Auditor of the site now refuses database writes. A plugin that wrote as it loaded passed before, and the request's later checks treated it as no Auditor session until WordPress set the current user.
-* Added: the screen walk (`tests/Walk/`), which visits every admin screen and AJAX action as an Auditor and fails on any write, read from MySQL's binary log. See `docs/WALK.md`.
+* Added: the screen walk (`tests/Walk/`), which visits every admin screen and AJAX action as an Auditor and fails on any write, read from MySQL's binary log. See `docs/wiki/Running-the-screen-walk.md`.
 * Fixed: the deploy and operations docs list must-use plugins with `wp plugin list --status=must-use`.
 
 = 0.2.1 =

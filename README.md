@@ -4,7 +4,7 @@ A must-use WordPress plugin that registers a read-only `Auditor` role, so a pers
 
 Viewing is not the same as changing. The role holds enough capabilities to open settings screens, so a default-deny guard refuses every write the role could make, and an activity log records what each auditor opened. The design decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md); the work is tracked in this repository's issues.
 
-Status: built and verified on a local multisite. Not yet rolled out (#23). Deploy with [`docs/DEPLOY.md`](docs/DEPLOY.md).
+Status: built and verified on a local multisite. Not yet rolled out (#23). Deploy with [Deploying the plugin](docs/wiki/Deploying-the-plugin.md).
 
 ## How it works
 
@@ -32,10 +32,7 @@ The [wiki](https://github.com/UAMS-Web/uamswp-auditor-role/wiki) holds the rest 
 | `tests/Walk/` | The screen walk: every admin screen and AJAX action visited as an Auditor, with writes read from MySQL's binary log. |
 | `scripts/` | `build-zip.mjs` (upload ZIP), `checksums.mjs` (the release checksum list), `check-download-archive.mjs` (keep-list check), `lint-floor.php` (floor lint), `discover-files.php` (the file-only discovery fallback). |
 | `docs/DECISIONS.md` | The decision log. |
-| `docs/DEPLOY.md` | Copy, verify by checksum, first run, removal. |
-| `docs/WRITES-ON-LOAD.md` | Screens that write on load, and the decision for each. |
-| `docs/OPERATIONS.md` | Offboarding an auditor, and the periodic review of the activity log. |
-| `docs/WALK.md` | Running the screen walk on an install, and reading its result. |
+| `docs/wiki/` | The wiki pages: deploying, offboarding, log review, the screen walk, writes on load and the reference. |
 | `docs/wiki/` | The wiki's pages, published by the **Publish wiki** workflow. |
 
 ## Develop

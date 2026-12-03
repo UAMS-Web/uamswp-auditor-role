@@ -30,4 +30,4 @@ Screens whose viewing is the exposure (raw options, exports, form entries, mail 
 - A plugin that writes through its own database connection instead of `$wpdb` passes the `query` filter untouched. The [screen walk](Running-the-screen-walk.md) reads the binary log, so it still sees such a write.
 - Side effects outside the database, such as an outbound request on load, are out of scope for the guard.
 
-The writes found on ordinary page loads, and the decision for each, are in [`docs/WRITES-ON-LOAD.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/WRITES-ON-LOAD.md).
+The writes found on ordinary page loads, and the decision for each, are in [Writes on load](Writes-on-load.md).
