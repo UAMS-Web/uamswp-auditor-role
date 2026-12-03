@@ -34,7 +34,7 @@ The capability opens the list screen; the guard still refuses every save.
 
 ## Allowing a refused write
 
-A deployment that decides a refused write is safe allows it with `uamswp_auditor_role_allow_query`, which receives `false` and the statement. Allow by the narrowest match that works, an option name for example, and record the decision in [`docs/WRITES-ON-LOAD.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/WRITES-ON-LOAD.md):
+A deployment that decides a refused write is safe allows it with `uamswp_auditor_role_allow_query`, which receives `false` and the statement. Allow by the narrowest match that works, an option name for example, and record the decision in [Writes on load](Writes-on-load.md):
 
 ```php
 add_filter('uamswp_auditor_role_allow_query', static function (bool $allow, string $query): bool {

@@ -17,6 +17,7 @@
 **Reference**
 
 - [How the guard works](How-the-guard-works.md)
+- [Writes on load](Writes-on-load.md)
 - [Filters](Filters.md)
 - [WP-CLI commands](WP-CLI-commands.md)
 - [README](https://github.com/UAMS-Web/uamswp-auditor-role#readme)

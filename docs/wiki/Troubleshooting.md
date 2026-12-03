@@ -37,13 +37,13 @@ The full text is *This screen is hidden from Auditor accounts because it can sho
 
 **Cause:** the code writes to the database on an ordinary page load and does not handle the refused write. The Quick Draft widget was one: its refused `INSERT` into `posts` made it fail.
 
-**Fix:** find the write in the `db_refused` rows of **Tools > Auditor log**, then decide it as [`docs/WRITES-ON-LOAD.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/WRITES-ON-LOAD.md) describes. For a widget, removing it for the role through `uamswp_auditor_role_hidden_dashboard_widgets` is usually right.
+**Fix:** find the write in the `db_refused` rows of **Tools > Auditor log**, then decide it as [Writes on load](Writes-on-load.md) describes. For a widget, removing it for the role through `uamswp_auditor_role_hidden_dashboard_widgets` is usually right.
 
 ## The log fills with db_refused rows from one plugin
 
 **Cause:** the plugin refreshes a cache, a license check or a setting on every page load. A transient is the usual case; the page still renders and the value is computed again on the next load.
 
-**Fix:** a refused cache write is harmless and can stay refused. A write the deployment decides is safe can be allowed with `uamswp_auditor_role_allow_query`, matched as narrowly as possible ([Filters](Filters.md#allowing-a-refused-write)), and recorded in `docs/WRITES-ON-LOAD.md`.
+**Fix:** a refused cache write is harmless and can stay refused. A write the deployment decides is safe can be allowed with `uamswp_auditor_role_allow_query`, matched as narrowly as possible ([Filters](Filters.md#allowing-a-refused-write)), and recorded in [Writes on load](Writes-on-load.md).
 
 ## An export for one auditor holds every auditor's rows
 
