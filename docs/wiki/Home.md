@@ -1,6 +1,6 @@
 UAMS Auditor Role is a must-use WordPress plugin that adds a read-only `Auditor` role. A person with the role can review content, site structure, templates, plugins and settings without Administrator or Super Admin rights; every change they try is refused and recorded in an activity log.
 
-This wiki holds the long-form documentation: deploying the plugin, the tasks an administrator runs while auditors use it, the reference for its guard, filters and commands, and troubleshooting. The [README](https://github.com/UAMS-Web/uamswp-auditor-role#readme) keeps the overview and the development notes, and the detailed procedures stay in the repository's [`docs/`](https://github.com/UAMS-Web/uamswp-auditor-role/tree/main/docs) folder, which these pages link to.
+This wiki holds the long-form documentation: deploying the plugin, the tasks an administrator runs while auditors use it, the reference for its guard, filters and commands, and troubleshooting. The [README](https://github.com/UAMS-Web/uamswp-auditor-role#readme) keeps the overview and the development notes.
 
 ## Getting started
 
@@ -19,6 +19,7 @@ This wiki holds the long-form documentation: deploying the plugin, the tasks an 
 ## Reference
 
 - [How the guard works](How-the-guard-works.md): the four default-deny layers and the hidden screens.
+- [Writes on load](Writes-on-load.md): the screens that write on a page load, and the decision for each.
 - [Filters](Filters.md): every filter a deployment can use to change the role.
 - [WP-CLI commands](WP-CLI-commands.md): the `wp auditor` commands.
 

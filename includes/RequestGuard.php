@@ -274,7 +274,7 @@ final class RequestGuard
 
         return new WP_Error(
             'uamswp_auditor_role_read_only',
-            __('This account is in read-only audit mode. Changes are refused and recorded.', 'uamswp-auditor-role'),
+            __('This account is in read-only audit mode.', 'uamswp-auditor-role'),
             ['status' => 403]
         );
     }
@@ -340,7 +340,7 @@ final class RequestGuard
     {
         self::$refusal = $reason;
 
-        $message = __('This account is in read-only audit mode. Changes are refused and recorded.', 'uamswp-auditor-role');
+        $message = __('This account is in read-only audit mode.', 'uamswp-auditor-role');
 
         if (wp_doing_ajax()) {
             wp_send_json_error(['code' => 'uamswp_auditor_role_read_only', 'message' => $message], 403);

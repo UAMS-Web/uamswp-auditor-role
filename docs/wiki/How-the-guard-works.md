@@ -1,4 +1,4 @@
-Written against v0.4.0.
+Written against v0.5.1.
 
 The role holds `manage_options` so that settings screens open, which means capabilities alone cannot keep it read-only. Four guard layers do, each default-deny: anything not known to be a read is refused. The reasoning behind each choice is in [`docs/DECISIONS.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/DECISIONS.md).
 
@@ -11,7 +11,7 @@ The role holds `manage_options` so that settings screens open, which means capab
 | Capabilities | `MetaCaps` | Every never-granted capability and every acting meta capability (`activate_plugin`, `delete_post`, `create_app_password`, ...), mapped to `do_not_allow`. |
 | Database | `DatabaseGuard` | Every statement that is not a read, through the `query` filter, during an Auditor session. The plugin's own writes (its log, the session token, adding a configured login) pass through `DatabaseGuard::bypass()`. |
 
-A refused request answers `403`. A screen shows *This account is in read-only audit mode. Changes are refused and recorded.*; an AJAX or REST request gets the same message with the error code `uamswp_auditor_role_read_only`.
+A refused request answers `403`. A screen shows *This account is in read-only audit mode.*; an AJAX or REST request gets the same message with the error code `uamswp_auditor_role_read_only`.
 
 ## Hidden screens
 
@@ -22,11 +22,12 @@ Screens whose viewing is the exposure (raw options, exports, form entries, mail 
 - **An activity log per site** (`Log`), read on **Tools > Auditor log** by administrators only, with filters, CSV export and a retention setting (`LogViewer`, `Retention`). See [Reviewing the activity log](Reviewing-the-activity-log.md).
 - **Network tools for super admins** (`NetworkTools`) under **Network Admin > Settings > Auditor**: the log of every site as one CSV, the login sync and the role rewrite, without WP-CLI.
 - **An optional end date per account** (`Account`), after which the account cannot sign in.
-- **A Read-only audit mode badge** in the admin bar (`AdminBar`).
+- **A Read-only audit mode badge** in the admin bar (`AdminBar`). The rest of an Auditor's admin bar is WordPress core's own items only: the WordPress logo, My Sites, the site menu, the command palette, the view and edit links, search and the account menu. Every plugin's and theme's item goes (an SEO menu, a mail plugin's alert, a cache menu), as do core's "+ New", comments, updates, Customizer and Site Editor items. A deployment keeps another item through [`uamswp_auditor_role_admin_bar_nodes`](Filters.md).
+- **No admin notices** on an Auditor's screens (`Notices`): core's update nags and every plugin's and theme's notices are removed, since the role can act on none of them and a notice's dismiss link is a refused write. Administrators see every notice as before.
 
 ## What it does not cover
 
 - A plugin that writes through its own database connection instead of `$wpdb` passes the `query` filter untouched. The [screen walk](Running-the-screen-walk.md) reads the binary log, so it still sees such a write.
 - Side effects outside the database, such as an outbound request on load, are out of scope for the guard.
 
-The writes found on ordinary page loads, and the decision for each, are in [`docs/WRITES-ON-LOAD.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/WRITES-ON-LOAD.md).
+The writes found on ordinary page loads, and the decision for each, are in [Writes on load](Writes-on-load.md).

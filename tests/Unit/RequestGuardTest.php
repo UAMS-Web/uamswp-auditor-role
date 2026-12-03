@@ -341,7 +341,7 @@ it('refuses an Auditor POST with the read-only message, and checks a request onc
 
     expect(fn () => RequestGuard::check())->toThrow(RuntimeException::class, 'wp_die')
         ->and(RequestGuard::refusal())->toBe('method:POST')
-        ->and($calls)->toBe([['This account is in read-only audit mode. Changes are refused and recorded.', 'Read-only audit mode', ['response' => 403, 'back_link' => true]]]);
+        ->and($calls)->toBe([['This account is in read-only audit mode.', 'Read-only audit mode', ['response' => 403, 'back_link' => true]]]);
 });
 
 it('checks each request once, however often it is asked', function (): void {
@@ -384,7 +384,7 @@ it('keeps the read-only message for a reason that only ends in hidden:', functio
 
     expect(fn () => RequestGuard::check())->toThrow(RuntimeException::class)
         ->and(RequestGuard::refusal())->toBe('ajax:x_hidden:')
-        ->and($calls[0][0])->toBe('This account is in read-only audit mode. Changes are refused and recorded.');
+        ->and($calls[0][0])->toBe('This account is in read-only audit mode.');
 });
 
 it('reads body parameters as well as the query', function (): void {
@@ -426,7 +426,7 @@ it('answers an AJAX refusal as JSON, with a 403', function (): void {
     $_POST['action'] = 'gf_save_form';
     Functions\when('wp_doing_ajax')->justReturn(true);
     Functions\expect('wp_send_json_error')->once()
-        ->with(['code' => 'uamswp_auditor_role_read_only', 'message' => 'This account is in read-only audit mode. Changes are refused and recorded.'], 403)
+        ->with(['code' => 'uamswp_auditor_role_read_only', 'message' => 'This account is in read-only audit mode.'], 403)
         ->andReturnUsing(static function (): never {
             throw new RuntimeException('json');
         });
@@ -443,7 +443,7 @@ it('answers a REST refusal as JSON, with a 403', function (array $get, ?string $
     }
 
     Functions\expect('wp_send_json')->once()
-        ->with(['code' => 'uamswp_auditor_role_read_only', 'message' => 'This account is in read-only audit mode. Changes are refused and recorded.', 'data' => ['status' => 403]], 403)
+        ->with(['code' => 'uamswp_auditor_role_read_only', 'message' => 'This account is in read-only audit mode.', 'data' => ['status' => 403]], 403)
         ->andReturnUsing(static function (): never {
             throw new RuntimeException('json');
         });

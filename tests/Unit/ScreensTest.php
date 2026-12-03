@@ -3,7 +3,7 @@
 /**
  * UAMSWeb\AuditorRole\Screens, with WordPress mocked.
  *
- * The hidden list is pinned against #10 and docs/WRITES-ON-LOAD.md, written out
+ * The hidden list is pinned against #10 and docs/wiki/Writes-on-load.md, written out
  * here rather than read from the class, so dropping an entry fails a test.
  * Mutation-clean under `composer mutate -- --path=includes/Screens.php`, with
  * no equivalent mutants.
@@ -45,7 +45,7 @@ const UAMSWP_AUDITOR_ROLE_G1_HIDDEN = [
     'page:mla-settings-menu*',
 ];
 
-/** The dashboard widgets docs/WRITES-ON-LOAD.md removes for the role. */
+/** The dashboard widgets docs/wiki/Writes-on-load.md removes for the role. */
 const UAMSWP_AUDITOR_ROLE_G1_WIDGETS = ['dashboard_quick_press', 'wp_mail_smtp_reports_widget_pro', 'wp_mail_smtp_reports_widget_lite'];
 
 beforeEach(function (): void {

@@ -1,6 +1,6 @@
 # The public plugin set CI's screen walk installs and network-activates, one
 # wordpress.org slug per line. A deployment walks its own set by installing it
-# and running tests/Walk/walk.php against that install (docs/WALK.md). Each
+# and running tests/Walk/walk.php against that install (docs/wiki/Running-the-screen-walk.md). Each
 # must support the WordPress version CI's walk installs (WP_VERSION in ci.yml).
 better-image-sizes
 classic-editor

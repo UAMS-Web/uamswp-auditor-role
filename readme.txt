@@ -4,7 +4,7 @@ Tags: audit, roles, read-only
 Requires at least: 6.8
 Tested up to: 7.0
 Requires PHP: 8.2
-Stable tag: 0.4.0
+Stable tag: 0.5.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -18,9 +18,16 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 
 1. Unzip the release into `/wp-content/mu-plugins/`, creating `mu-plugins/uamswp-auditor-role/`.
 2. Copy `mu-plugins/uamswp-auditor-role/loader/uamswp-auditor-role-loader.php` to `mu-plugins/`.
-3. Check the files against the release's `.sha256` list. See `docs/DEPLOY.md` in the repository.
+3. Check the files against the release's `.sha256` list. See https://github.com/UAMS-Web/uamswp-auditor-role/wiki/Deploying-the-plugin
 
 == Changelog ==
+
+= 0.5.1 =
+* Changed: the Read-only audit mode badge has no hover text, and a refused change answers "This account is in read-only audit mode." for screens, AJAX and REST alike.
+
+= 0.5.0 =
+* Added: an Auditor sees no admin notices. WordPress core's update nags and every plugin's and theme's notices are removed, since the role can act on none of them and a notice's dismiss link is a refused write. Administrators see every notice as before.
+* Changed: an Auditor's admin bar keeps WordPress core's items only: the WordPress logo, My Sites, the site menu, the command palette, the view and edit links, search, the account menu and the Read-only audit mode badge. Every plugin's and theme's item is removed, as are core's "+ New", comments, updates, Customizer and Site Editor items. The `uamswp_auditor_role_admin_bar_nodes` filter keeps another item by its node ID.
 
 = 0.4.0 =
 * Added: on a multisite network, Network Admin > Settings > Auditor lets a super admin export the activity log of every site as one CSV, add the configured auditor logins to every site, and rewrite the role on every site, without WP-CLI. Each tool runs the same code as `wp auditor log export --all-sites`, `sync-sites` and `refresh-role --network`.
@@ -38,7 +45,7 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 
 = 0.2.2 =
 * Security: while regular plugins load, before a login cookie can be validated, a cookie that names an Auditor of the site now refuses database writes. A plugin that wrote as it loaded passed before, and the request's later checks treated it as no Auditor session until WordPress set the current user.
-* Added: the screen walk (`tests/Walk/`), which visits every admin screen and AJAX action as an Auditor and fails on any write, read from MySQL's binary log. See `docs/WALK.md`.
+* Added: the screen walk (`tests/Walk/`), which visits every admin screen and AJAX action as an Auditor and fails on any write, read from MySQL's binary log. See `docs/wiki/Running-the-screen-walk.md`.
 * Fixed: the deploy and operations docs list must-use plugins with `wp plugin list --status=must-use`.
 
 = 0.2.1 =

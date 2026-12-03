@@ -1,4 +1,4 @@
-Written against v0.4.0.
+Written against v0.5.1.
 
 A deployment changes the role through these filters, from a small must-use file of the install's own rather than by editing the plugin. A list filter receives the plugin's default list and returns the list to use, so a callback adds to the list it receives rather than returning a new one: returning a shorter list removes defaults, which for the hidden screens and the allowlists changes what the guard lets through.
 
@@ -8,6 +8,7 @@ A deployment changes the role through these filters, from a small must-use file 
 | `uamswp_auditor_role_denied_caps` | Adds capabilities denied to the role. |
 | `uamswp_auditor_role_hidden_screens` | The hidden screens: `page:<slug>`, `page:<prefix>*` (every page slug that starts with the prefix) or `<script>.php[?param=value]`. |
 | `uamswp_auditor_role_hidden_dashboard_widgets` | Dashboard widgets removed for the role. |
+| `uamswp_auditor_role_admin_bar_nodes` | The admin bar nodes the role keeps, by node ID. Every other node is removed, except those under the WordPress logo, My Sites and the account menu. |
 | `uamswp_auditor_role_activation_flags` | Adds plugin activation-redirect flags that read as unset for the role: `option:<name>` or `transient:<name>`. |
 | `uamswp_auditor_role_ajax_actions` | The allowlisted AJAX actions. Add one only after reading what it does. |
 | `uamswp_auditor_role_get_actions` | The `action` values an admin GET may carry. |
@@ -33,7 +34,7 @@ The capability opens the list screen; the guard still refuses every save.
 
 ## Allowing a refused write
 
-A deployment that decides a refused write is safe allows it with `uamswp_auditor_role_allow_query`, which receives `false` and the statement. Allow by the narrowest match that works, an option name for example, and record the decision in [`docs/WRITES-ON-LOAD.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/WRITES-ON-LOAD.md):
+A deployment that decides a refused write is safe allows it with `uamswp_auditor_role_allow_query`, which receives `false` and the statement. Allow by the narrowest match that works, an option name for example, and record the decision in [Writes on load](Writes-on-load.md):
 
 ```php
 add_filter('uamswp_auditor_role_allow_query', static function (bool $allow, string $query): bool {

@@ -34,6 +34,7 @@ final class Plugin
         NetworkTools::boot();
         Network::boot();
         AdminBar::boot();
+        Notices::boot();
         ShortPixel::boot();
         BetterImageSizes::boot();
         RegenerateThumbnails::boot();
