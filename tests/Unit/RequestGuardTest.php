@@ -75,6 +75,7 @@ function uamswp_auditor_role_g2_die(array &$calls): void
 
 beforeEach(function (): void {
     uamswp_auditor_role_reset();
+    uamswp_auditor_role_plugin_basename();
     unset($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'], $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']);
     Functions\when('is_network_admin')->justReturn(false);
     Functions\when('sanitize_text_field')->returnArg();
@@ -148,6 +149,7 @@ it('decides each request', function (string $script, string $method, array $para
     'nonce on a plugin page' => ['tools.php', 'GET', ['page' => 'crontrol_admin_manage_page', 'crontrol_action' => 'run-cron', '_wpnonce' => 'n'], true, 'nonce:tools.php'],
     'ajax nonce on a plugin page' => ['admin.php', 'GET', ['page' => 'x', '_ajax_nonce' => 'n'], true, 'nonce:admin.php'],
     'hidden plugin page' => ['admin.php', 'GET', ['page' => 'gf_entries'], true, 'hidden:admin.php?page=gf_entries'],
+    'hidden plugin page behind a slash' => ['admin.php', 'GET', ['page' => '/gf_entries'], true, 'hidden:admin.php?page=/gf_entries'],
     'site health info tab' => ['site-health.php', 'GET', ['tab' => 'debug'], true, 'hidden:site-health.php'],
     'site health status tab' => ['site-health.php', 'GET', [], true, null],
     'REST write' => ['index.php', 'POST', [], false, 'method:POST'],
