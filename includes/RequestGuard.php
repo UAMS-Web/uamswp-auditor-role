@@ -97,6 +97,31 @@ final class RequestGuard
     }
 
     /**
+     * The REST namespaces an Auditor may read: core's own, which the screens
+     * the role opens call. Every other namespace is refused, as every plugin's
+     * AJAX action is, because a plugin's read route can return what its hidden
+     * screen shows (form entries, keys). `''` is the API's index.
+     *
+     * @return list<string>
+     */
+    public static function rest_namespace_defaults(): array
+    {
+        return ['', 'wp/v2', 'oembed/1.0', 'wp-block-editor/v1', 'wp-site-health/v1'];
+    }
+
+    /**
+     * The REST routes refused inside an allowed namespace, as WordPress
+     * registers them: what a hidden screen shows. Site Health's Info tab
+     * reads the directory sizes.
+     *
+     * @return list<string>
+     */
+    public static function rest_hidden_routes(): array
+    {
+        return ['/wp-site-health/v1/directory-sizes'];
+    }
+
+    /**
      * Whether the request has passed the check as an Auditor session. Null
      * until it has; a literal default would be a line no test can cover.
      */
@@ -115,7 +140,9 @@ final class RequestGuard
         add_action('init', [self::class, 'check'], PHP_INT_MIN);
         add_action('init', [self::class, 'keep_cron_out'], PHP_INT_MIN);
         add_filter('rest_pre_dispatch', [self::class, 'rest_pre_dispatch'], PHP_INT_MIN, 3);
+        add_filter('rest_dispatch_request', [self::class, 'rest_dispatch_request'], PHP_INT_MAX, 3);
         add_filter('authenticate', [self::class, 'refuse_xmlrpc'], PHP_INT_MAX);
+        add_filter('determine_current_user', [self::class, 'sign_out_exempt_login'], PHP_INT_MAX);
         add_action('admin_init', [self::class, 'remove_heartbeat_writes']);
     }
 
@@ -299,6 +326,81 @@ final class RequestGuard
             __('This account is in read-only audit mode.', 'uamswp-auditor-role'),
             ['status' => 403]
         );
+    }
+
+    /**
+     * The REST namespaces an Auditor may read, with a deployment's additions.
+     *
+     * @return list<string>
+     */
+    public static function rest_namespaces(): array
+    {
+        $defaults = self::rest_namespace_defaults();
+        $namespaces = apply_filters('uamswp_auditor_role_rest_namespaces', $defaults);
+
+        return is_array($namespaces) ? array_values(array_filter($namespaces, is_string(...))) : $defaults;
+    }
+
+    /**
+     * Refuse a REST read outside the allowed namespaces, once WordPress has
+     * matched the request to a route.
+     *
+     * The route is the one WordPress registered, not the path as sent: core
+     * matches a path to a route without regard to case, so a check on the raw
+     * path would pass `/Ninja-Forms-Submissions/...`. Runs last, so another
+     * filter's dispatch result cannot stand in for the refusal.
+     *
+     * @param  mixed  $result  Another filter's dispatch result, or null.
+     * @param  mixed  $request  The request, read through its route getter.
+     * @param  mixed  $route  The route WordPress matched, as registered.
+     */
+    public static function rest_dispatch_request(mixed $result, mixed $request, mixed $route): mixed
+    {
+        if (! is_string($route) || ! Session::is_auditor()) {
+            return $result;
+        }
+
+        // Core registers the API's index, `/`, with no namespace option.
+        $options = rest_get_server()->get_route_options($route);
+        $namespace = is_array($options) && isset($options['namespace']) && is_string($options['namespace']) ? $options['namespace'] : ($route === '/' ? '' : null);
+
+        if ($namespace !== null && in_array($namespace, self::rest_namespaces(), true) && ! in_array($route, self::rest_hidden_routes(), true)) {
+            return $result;
+        }
+
+        // Only a request the API is serving is logged as refused: the block
+        // editor preloads routes while a screen loads, and that view is no refusal.
+        if (wp_is_serving_rest_request()) {
+            $sent = is_object($request) && method_exists($request, 'get_route') ? $request->get_route() : null;
+            self::$refusal = 'rest-hidden:'.(is_string($sent) ? $sent : $route);
+        }
+
+        return new WP_Error(
+            'uamswp_auditor_role_hidden',
+            __('This screen is hidden from Auditor accounts because it can show secrets or personal data.', 'uamswp-auditor-role'),
+            ['status' => 403]
+        );
+    }
+
+    /**
+     * Run an Auditor's request for a sign-in or password-reset action on
+     * `wp-login.php` signed out.
+     *
+     * Neither the guard nor the log covers those actions, so a reset by email
+     * can write the new password. Left signed in, every plugin's `init` and
+     * `wp_loaded` handler would run as the auditor, with `manage_options` and
+     * no guard: a request to `wp-login.php` could carry any plugin's action
+     * and leave no row. Signed out, it carries a visitor's rights. Core signs
+     * the account in from its cookie or its password on its own, without the
+     * current user.
+     */
+    public static function sign_out_exempt_login(mixed $user_id): mixed
+    {
+        if (! is_int($user_id) || ! Session::is_exempt_login()) {
+            return $user_id;
+        }
+
+        return Role::user_is_auditor(get_userdata($user_id)) ? 0 : $user_id;
     }
 
     /**

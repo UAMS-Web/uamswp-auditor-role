@@ -42,6 +42,27 @@ function uamswp_auditor_role_rest_request(string $method, string $route = '/wp/v
 }
 
 /**
+ * A stand-in REST server whose registered routes carry the options given.
+ *
+ * @param  array<array-key, mixed>  $options  Route options by route, as WordPress registered them.
+ */
+function uamswp_auditor_role_rest_routes(array $options): void
+{
+    $server = new class($options)
+    {
+        /** @param array<array-key, mixed> $options */
+        public function __construct(private readonly array $options) {}
+
+        public function get_route_options(string $route): mixed
+        {
+            return $this->options[$route] ?? null;
+        }
+    };
+
+    Functions\when('rest_get_server')->justReturn($server);
+}
+
+/**
  * The WordPress functions check() and refuse() reach, for an Auditor on a script.
  */
 function uamswp_auditor_role_g2_request(string $script, string $method, bool $admin = true): void
@@ -75,6 +96,7 @@ function uamswp_auditor_role_g2_die(array &$calls): void
 
 beforeEach(function (): void {
     uamswp_auditor_role_reset();
+    uamswp_auditor_role_plugin_basename();
     unset($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'], $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']);
     Functions\when('is_network_admin')->justReturn(false);
     Functions\when('sanitize_text_field')->returnArg();
@@ -94,7 +116,9 @@ it('hooks each check where it must run, with its argument count', function (): v
     Actions\expectAdded('init')->once()->with([RequestGuard::class, 'check'], PHP_INT_MIN);
     Actions\expectAdded('init')->once()->with([RequestGuard::class, 'keep_cron_out'], PHP_INT_MIN);
     Filters\expectAdded('rest_pre_dispatch')->once()->with([RequestGuard::class, 'rest_pre_dispatch'], PHP_INT_MIN, 3);
+    Filters\expectAdded('rest_dispatch_request')->once()->with([RequestGuard::class, 'rest_dispatch_request'], PHP_INT_MAX, 3);
     Filters\expectAdded('authenticate')->once()->with([RequestGuard::class, 'refuse_xmlrpc'], PHP_INT_MAX);
+    Filters\expectAdded('determine_current_user')->once()->with([RequestGuard::class, 'sign_out_exempt_login'], PHP_INT_MAX);
     Actions\expectAdded('admin_init')->once()->with([RequestGuard::class, 'remove_heartbeat_writes']);
 
     RequestGuard::boot();
@@ -149,6 +173,7 @@ it('decides each request', function (string $script, string $method, array $para
     'nonce on a plugin page' => ['tools.php', 'GET', ['page' => 'crontrol_admin_manage_page', 'crontrol_action' => 'run-cron', '_wpnonce' => 'n'], true, 'nonce:tools.php'],
     'ajax nonce on a plugin page' => ['admin.php', 'GET', ['page' => 'x', '_ajax_nonce' => 'n'], true, 'nonce:admin.php'],
     'hidden plugin page' => ['admin.php', 'GET', ['page' => 'gf_entries'], true, 'hidden:admin.php?page=gf_entries'],
+    'hidden plugin page behind a slash' => ['admin.php', 'GET', ['page' => '/gf_entries'], true, 'hidden:admin.php?page=/gf_entries'],
     'site health info tab' => ['site-health.php', 'GET', ['tab' => 'debug'], true, 'hidden:site-health.php'],
     'site health status tab' => ['site-health.php', 'GET', [], true, null],
     'REST write' => ['index.php', 'POST', [], false, 'method:POST'],
@@ -198,6 +223,159 @@ it('allows an AJAX action added through the filter, keeping only names, as a lis
 
     expect(RequestGuard::ajax_actions())->toBe(['frm_forms_preview'])
         ->and(RequestGuard::reason('admin-ajax.php', 'POST', ['action' => 'frm_forms_preview'], true))->toBeNull();
+});
+
+it('lists exactly the REST namespaces an Auditor reads and the routes hidden inside them', function (): void {
+    expect(RequestGuard::rest_namespace_defaults())->toBe(['', 'wp/v2', 'oembed/1.0', 'wp-block-editor/v1', 'wp-site-health/v1'])
+        ->and(RequestGuard::rest_namespaces())->toBe(RequestGuard::rest_namespace_defaults())
+        ->and(RequestGuard::rest_hidden_routes())->toBe(['/wp-site-health/v1/directory-sizes']);
+});
+
+it('allows a REST namespace added through the filter, keeping only names, as a list', function (): void {
+    Filters\expectApplied('uamswp_auditor_role_rest_namespaces')->andReturn([5, 'seopress/v1', null]);
+
+    expect(RequestGuard::rest_namespaces())->toBe(['seopress/v1']);
+});
+
+it('keeps the REST namespace defaults when the filter returns no list', function (): void {
+    Filters\expectApplied('uamswp_auditor_role_rest_namespaces')->andReturn('wp/v2');
+
+    expect(RequestGuard::rest_namespaces())->toBe(RequestGuard::rest_namespace_defaults());
+});
+
+it('passes a REST read in a core namespace for an Auditor, keeping any other result', function (string $route, string $namespace): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes([$route => ['namespace' => $namespace]]);
+
+    expect(RequestGuard::rest_dispatch_request(null, uamswp_auditor_role_rest_request('GET', $route), $route))->toBeNull()
+        ->and(RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', $route), $route))->toBe('kept')
+        ->and(RequestGuard::refusal())->toBeNull();
+})->with([
+    'a namespace index' => ['/wp/v2', 'wp/v2'],
+    'posts' => ['/wp/v2/posts', 'wp/v2'],
+    'embeds' => ['/oembed/1.0/proxy', 'oembed/1.0'],
+    'editor' => ['/wp-block-editor/v1/url-details', 'wp-block-editor/v1'],
+    'a Site Health test' => ['/wp-site-health/v1/tests/loopback-requests', 'wp-site-health/v1'],
+]);
+
+it('passes the API index, which core registers with no namespace, unless a deployment drops it', function (): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes(['/' => []]);
+    Functions\when('wp_is_serving_rest_request')->justReturn(true);
+    Functions\when('__')->returnArg();
+
+    expect(RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', '/'), '/'))->toBe('kept');
+
+    Filters\expectApplied('uamswp_auditor_role_rest_namespaces')->andReturn(['wp/v2']);
+    expect(RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', '/'), '/'))->toBeInstanceOf(WP_Error::class);
+});
+
+it('refuses a route other than the index that has no namespace', function (): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes(['/batch/v1' => []]);
+    Functions\when('wp_is_serving_rest_request')->justReturn(false);
+    Functions\when('__')->returnArg();
+
+    expect(RequestGuard::rest_dispatch_request(null, null, '/batch/v1'))->toBeInstanceOf(WP_Error::class);
+});
+
+it('refuses a REST read outside the allowed namespaces for an Auditor, logging the path as sent', function (): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes(['/ninja-forms-submissions/submissions/get' => ['namespace' => 'ninja-forms-submissions']]);
+    Functions\when('wp_is_serving_rest_request')->justReturn(true);
+    Functions\expect('__')->once()->with('This screen is hidden from Auditor accounts because it can show secrets or personal data.', 'uamswp-auditor-role')->andReturnFirstArg();
+
+    // Core matched the path to the route without regard to case.
+    $result = RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', '/Ninja-Forms-Submissions/submissions/get'), '/ninja-forms-submissions/submissions/get');
+
+    expect($result)->toBeInstanceOf(WP_Error::class)
+        ->and(uamswp_auditor_role_instance($result, WP_Error::class)->get_error_code())->toBe('uamswp_auditor_role_hidden')
+        ->and(uamswp_auditor_role_instance($result, WP_Error::class)->get_error_data())->toBe(['status' => 403])
+        ->and(RequestGuard::refusal())->toBe('rest-hidden:/Ninja-Forms-Submissions/submissions/get');
+});
+
+it('refuses a REST read the allowed namespaces do not cover, naming the matched route when the path is unreadable', function (array $options, mixed $request): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes($options);
+    Functions\when('wp_is_serving_rest_request')->justReturn(true);
+    Functions\when('__')->returnArg();
+
+    expect(RequestGuard::rest_dispatch_request(null, $request, '/wp-site-health/v1/directory-sizes'))->toBeInstanceOf(WP_Error::class)
+        ->and(RequestGuard::refusal())->toBe('rest-hidden:/wp-site-health/v1/directory-sizes');
+})->with([
+    'a hidden route in a core namespace' => [['/wp-site-health/v1/directory-sizes' => ['namespace' => 'wp-site-health/v1']], null],
+    'a route with no options' => [[], new stdClass],
+    'a namespace that is not text' => [['/wp-site-health/v1/directory-sizes' => ['namespace' => 5]], uamswp_auditor_role_rest_request('GET', '/wp-site-health/v1/directory-sizes')],
+    'options with no namespace' => [['/wp-site-health/v1/directory-sizes' => []], 'request'],
+    'a path that is not text' => [['/wp-site-health/v1/directory-sizes' => ['namespace' => 'abilities']], new class
+    {
+        public function get_route(): mixed
+        {
+            return null;
+        }
+    }],
+]);
+
+it('refuses a REST read outside the allowed namespaces without logging it when the API is not serving the request', function (): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes(['/seopress/v1/posts/(?P<id>\d+)' => ['namespace' => 'seopress/v1']]);
+    Functions\when('wp_is_serving_rest_request')->justReturn(false);
+    Functions\when('__')->returnArg();
+
+    expect(RequestGuard::rest_dispatch_request(null, uamswp_auditor_role_rest_request('GET', '/seopress/v1/posts/1'), '/seopress/v1/posts/(?P<id>\d+)'))->toBeInstanceOf(WP_Error::class)
+        ->and(RequestGuard::refusal())->toBeNull();
+});
+
+it('passes a REST read outside the allowed namespaces by another role, and a route that is not text', function (): void {
+    uamswp_auditor_role_as(false);
+    expect(RequestGuard::rest_dispatch_request('kept', null, '/ninja-forms-submissions/submissions/get'))->toBe('kept');
+
+    uamswp_auditor_role_as(true);
+    expect(RequestGuard::rest_dispatch_request('kept', null, 5))->toBe('kept')
+        ->and(RequestGuard::refusal())->toBeNull();
+});
+
+it('signs an Auditor out for a sign-in or reset action on wp-login.php', function (string $action): void {
+    uamswp_auditor_role_as(true, 'wp-login.php');
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('sanitize_key')->alias('strtolower');
+    $_REQUEST['action'] = $action;
+
+    expect(RequestGuard::sign_out_exempt_login(7))->toBe(0);
+})->with(['login', 'lostpassword', 'rp', 'resetpass', 'postpass']);
+
+it('keeps the user who is not an Auditor, or whose action is not exempt', function (bool $auditor, string $script, string $action): void {
+    uamswp_auditor_role_as($auditor, $script);
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('sanitize_key')->alias('strtolower');
+    $_REQUEST['action'] = $action;
+
+    expect(RequestGuard::sign_out_exempt_login(7))->toBe(7);
+})->with([
+    'an administrator signing in' => [false, 'wp-login.php', 'login'],
+    'an Auditor signing out' => [true, 'wp-login.php', 'logout'],
+    'an Auditor switching back' => [true, 'wp-login.php', 'switch_to_olduser'],
+    'an Auditor on another script' => [true, 'admin.php', 'login'],
+]);
+
+it('passes anything that is not a user ID untouched', function (mixed $user_id): void {
+    uamswp_auditor_role_as(true, 'wp-login.php');
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('sanitize_key')->alias('strtolower');
+    $_REQUEST['action'] = 'login';
+    Functions\expect('get_userdata')->never();
+
+    expect(RequestGuard::sign_out_exempt_login($user_id))->toBe($user_id);
+})->with(['false' => [false], 'a numeric string' => ['7']]);
+
+it('keeps no user as no user', function (): void {
+    uamswp_auditor_role_as(true, 'wp-login.php');
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('sanitize_key')->alias('strtolower');
+    Functions\when('get_userdata')->justReturn(false);
+    $_REQUEST['action'] = 'login';
+
+    expect(RequestGuard::sign_out_exempt_login(0))->toBe(0);
 });
 
 it('starts no cron run from an Auditor request', function (): void {
