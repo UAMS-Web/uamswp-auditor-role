@@ -176,6 +176,70 @@ final class RequestGuardTest extends IntegrationTestCase
     }
 
     /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function login_actions(): array
+    {
+        return [
+            'the sign-in screen' => ['login', true],
+            'a post password' => ['postpass', true],
+            'a password reset' => ['rp', true],
+            'signing out' => ['logout', false],
+            'a User Switching switch back' => ['switch_to_olduser', false],
+        ];
+    }
+
+    /**
+     * WordPress works out the current user from a real auth cookie, as it does
+     * before `init` on `wp-login.php`. Signed in there, every plugin's `init`
+     * handler would run as the auditor, with `manage_options` and no guard.
+     *
+     * @dataProvider login_actions
+     */
+    public function test_an_auditor_cookie_on_wp_login_signs_in_only_where_the_guard_runs(string $action, bool $signed_out): void
+    {
+        $GLOBALS['pagenow'] = 'wp-login.php';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_REQUEST = ['action' => $action];
+
+        $this->signed_in_by_cookie($this->auditor, function () use ($signed_out): void {
+            $this->assertSame($signed_out ? 0 : $this->auditor, wp_get_current_user()->ID);
+            $this->assertSame(! $signed_out, current_user_can('manage_options'));
+            $this->assertSame(! $signed_out, Session::is_auditor());
+        });
+    }
+
+    public function test_an_administrator_cookie_on_wp_login_stays_signed_in(): void
+    {
+        $GLOBALS['pagenow'] = 'wp-login.php';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_REQUEST = ['action' => 'login'];
+
+        $this->signed_in_by_cookie($this->admin, function (): void {
+            $this->assertSame($this->admin, wp_get_current_user()->ID);
+        });
+    }
+
+    /**
+     * Run a callback while WordPress works the current user out afresh from a
+     * real logged-in cookie for the user given.
+     */
+    private function signed_in_by_cookie(int $user_id, callable $callback): void
+    {
+        $name = constant('LOGGED_IN_COOKIE');
+        $this->assertIsString($name);
+        $_COOKIE[$name] = wp_generate_auth_cookie($user_id, time() + HOUR_IN_SECONDS, 'logged_in');
+        $GLOBALS['current_user'] = null;
+
+        try {
+            $callback();
+        } finally {
+            unset($_COOKIE[$name]);
+            wp_set_current_user(0);
+        }
+    }
+
+    /**
      * WPS Hide Login names a request for its path `wp-login.php` only late on
      * `plugins_loaded`; the guard reads the path itself, so a password reset
      * from a browser still signed in as the auditor is not refused.
@@ -231,6 +295,78 @@ final class RequestGuardTest extends IntegrationTestCase
         wp_set_current_user($this->auditor);
 
         $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/wp/v2/posts'))->get_status());
+    }
+
+    /**
+     * Core registers the index with no namespace option; it lists the routes
+     * and returns no data, so it stays open.
+     */
+    public function test_an_auditor_reads_the_api_index(): void
+    {
+        wp_set_current_user($this->auditor);
+
+        $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/'))->get_status());
+    }
+
+    /**
+     * A plugin's read route gated on `manage_options`, as Ninja Forms gates its
+     * submissions: the role holds the capability, so only the namespace check
+     * stands between an Auditor and the entries.
+     */
+    public function test_an_auditor_rest_read_in_a_plugin_namespace_is_refused(): void
+    {
+        $this->with_plugin_route(function (): void {
+            wp_set_current_user($this->auditor);
+
+            // Core matches the path to the route without regard to case.
+            foreach (['/uamswp-test/v1/entries', '/UAMSWP-Test/v1/Entries'] as $path) {
+                $response = rest_do_request(new WP_REST_Request('GET', $path));
+                $error = $response->as_error();
+
+                $this->assertSame(403, $response->get_status(), $path);
+                $this->assertSame('uamswp_auditor_role_hidden', $error instanceof \WP_Error ? $error->get_error_code() : null, $path);
+            }
+
+            add_filter('uamswp_auditor_role_rest_namespaces', $allow = static fn (array $namespaces): array => [...$namespaces, 'uamswp-test/v1']);
+            $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/uamswp-test/v1/entries'))->get_status());
+            remove_filter('uamswp_auditor_role_rest_namespaces', $allow);
+        });
+    }
+
+    public function test_an_administrator_rest_read_in_a_plugin_namespace_is_unaffected(): void
+    {
+        $this->with_plugin_route(function (): void {
+            wp_set_current_user($this->admin);
+
+            // The mixed-case path reaches the route too, which is why the guard
+            // reads the matched route rather than the path.
+            $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/uamswp-test/v1/entries'))->get_status());
+            $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/UAMSWP-Test/v1/Entries'))->get_status());
+        });
+    }
+
+    /**
+     * Run a callback with a plugin's read route registered on a fresh REST server.
+     */
+    private function with_plugin_route(callable $callback): void
+    {
+        $register = static function (): void {
+            register_rest_route('uamswp-test/v1', '/entries', [
+                'methods' => 'GET',
+                'callback' => static fn (): array => ['entries' => ['someone@example.com']],
+                'permission_callback' => static fn (): bool => current_user_can('manage_options'),
+            ]);
+        };
+
+        add_action('rest_api_init', $register);
+        $GLOBALS['wp_rest_server'] = null;
+
+        try {
+            $callback();
+        } finally {
+            remove_action('rest_api_init', $register);
+            $GLOBALS['wp_rest_server'] = null;
+        }
     }
 
     /**

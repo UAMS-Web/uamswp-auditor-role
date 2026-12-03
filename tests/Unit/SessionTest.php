@@ -38,7 +38,7 @@ beforeEach(function (): void {
 });
 
 it('lists exactly the exempt sign-in actions', function (): void {
-    expect(Session::exempt_login_actions())->toBe(['login', 'lostpassword', 'retrievepassword', 'rp', 'resetpass', 'postpass', 'switch_to_olduser']);
+    expect(Session::exempt_login_actions())->toBe(['login', 'lostpassword', 'retrievepassword', 'rp', 'resetpass', 'postpass']);
 });
 
 it('follows the current user once WordPress has set it', function (): void {
@@ -289,7 +289,7 @@ it('exempts sign-in and password-reset actions on wp-login.php', function (mixed
     'rp' => ['rp', true],
     'resetpass' => ['resetpass', true],
     'postpass' => ['postpass', true],
-    'switch back' => ['switch_to_olduser', true],
+    'switch back' => ['switch_to_olduser', false],
     'logout' => ['logout', false],
     'confirm_admin_email' => ['confirm_admin_email', false],
     'register' => ['register', false],

@@ -14,9 +14,14 @@ final class Session
 {
     /**
      * The `wp-login.php` actions that are not an Auditor session: signing in,
-     * a password reset by email, a post password, and a User Switching switch
-     * back, which that plugin verifies itself. Each runs before or instead of
-     * the account's own session, so none can change the site as the auditor.
+     * a password reset by email and a post password. Each runs before or
+     * instead of the account's own session, so an Auditor's request for one
+     * runs signed out (RequestGuard::sign_out_exempt_login()): every plugin
+     * that loads on it sees a visitor, never the auditor.
+     *
+     * A User Switching switch back is not on the list: it checks a nonce made
+     * for the auditor, and its only write is the session token, which passes
+     * the guard through SessionTokens.
      *
      * A method, not a constant, so each entry is a line a test is seen to cover.
      *
@@ -31,7 +36,6 @@ final class Session
             'rp',
             'resetpass',
             'postpass',
-            'switch_to_olduser',
         ];
     }
 

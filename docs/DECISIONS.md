@@ -58,7 +58,7 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 - **Fail closed.** The loader stub and the PHP floor guard strip every capability from an Auditor account when the plugin is not loaded, because the role persists in the database with `manage_options`.
 - **Plugins screen on multisite follows core.** Where the network has not enabled the Plugins menu for site administrators, the role cannot open it either; `wp auditor discover` and `wp auditor network-export` carry the plugin list. *Superseded on 2026-11-10: see "The Plugins screen past the network setting".*
 - **Dashboard widgets that write or summarize a hidden screen are removed** for the role (Quick Draft, WP Mail SMTP reports), through a filterable list.
-- **`wp-login.php` sign-in, password reset and a User Switching switch-back are not an Auditor session**, so a reset by email works and an administrator testing the role can switch back.
+- **`wp-login.php` sign-in, password reset and a User Switching switch-back are not an Auditor session**, so a reset by email works and an administrator testing the role can switch back. *Amended on 2026-12-03: see "An Auditor on a sign-in action runs signed out".*
 
 **Why.** Each one either closes a gap the issue text left open or follows from testing the role against the uamshealth.com plugin set on a local multisite.
 
@@ -260,6 +260,35 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Adding each plugin's node ID to the removal list (it missed an item installed only on the server). Keeping every child of the site menu (a plugin's action can sit there).
 
 **Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 REST reads outside core's namespaces are refused (area: security)
+
+**Decision.**
+
+- **An Auditor's REST read is refused unless its route is in an allowed namespace**: the API's index, `wp/v2`, `oembed/1.0`, `wp-block-editor/v1` and `wp-site-health/v1`. Every plugin's namespace is refused, as every plugin's AJAX action already is.
+- **`/wp-site-health/v1/directory-sizes` is refused inside its allowed namespace**, because only the hidden Site Health Info tab reads it.
+- **The check runs on `rest_dispatch_request` at `PHP_INT_MAX`** and reads the route WordPress matched, not the path as sent: core matches a path to a route without regard to case, so `/Ninja-Forms-Submissions/...` reaches the same route.
+- **A refused read is logged as `rest-hidden:<path>` only when the API is serving the request.** The block editor preloads routes while a screen loads, and that page view is not a refusal.
+- **`uamswp_auditor_role_rest_namespaces`** lets a deployment add a namespace.
+- **Allowed REST reads are still not logged**, as before, so the block editor's many reads per screen do not fill the log.
+
+**Why.** Before this, the request layer refused only REST writes. A plugin's read route gated on `manage_options`, which the role holds, returned what the plugin's hidden screen shows: Ninja Forms' `GET /wp-json/ninja-forms-submissions/submissions/get` returned form submissions, with no row in the log.
+
+**Rejected.** A denylist of known plugin routes (it misses the next plugin, the reason the AJAX list is an allowlist). Checking the path as sent (bypassed by changing its case). `wp-abilities/v1` in the allowed list (its `run` route executes an ability on a GET, and `core/get-environment-info` reports what the hidden Info tab shows).
+
+**Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 An Auditor on a sign-in action runs signed out (area: security)
+
+**Decision.**
+
+- **An Auditor's request for an exempt `wp-login.php` action runs signed out**: sign-in (the default action), the password-reset actions and a post password. `RequestGuard::sign_out_exempt_login()` on `determine_current_user` at `PHP_INT_MAX` answers no user for an Auditor there, so every plugin that loads on the request sees a visitor.
+- **A User Switching switch back is no longer exempt.** It checks a nonce made for the auditor, so it must run signed in, and its only write is the session token, which passes the guard through `SessionTokens`. It now runs under the guard and the log.
+- **The exemption still turns off the guard and the log** for those actions, so a reset by email writes the new password and the sign-in writes its session.
+
+**Why.** An exempt action turned off the request guard, the database guard and the log for the whole request, while the auditor's cookie still made the auditor the current user before `init`. Every plugin's `init` and `wp_loaded` handler then ran as the auditor, with `manage_options` and no guard: a GET or POST to `wp-login.php`, with no action or `action=postpass`, could carry any plugin's own action and its nonce and leave no row in the log. Core's sign-in, reset and post-password code reads the cookie or the password itself, never the current user, so signing the request out changes none of them.
+
+**Rejected.** Keeping the guard on for exempt actions (a reset by email from a browser still signed in would report success while the database refused the new password). Narrowing the list to the reset actions (any exempt action opened the same window).
 
 ## 2026-12-03 A custom sign-in path is wp-login.php from the start of the request (area: security)
 
