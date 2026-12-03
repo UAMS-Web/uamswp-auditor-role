@@ -114,6 +114,7 @@ it('lists exactly the reading methods, the GET actions, the nonce list scripts, 
 it('hooks each check where it must run, with its argument count', function (): void {
     Actions\expectAdded('plugins_loaded')->once()->with([RequestGuard::class, 'check'], PHP_INT_MIN);
     Actions\expectAdded('init')->once()->with([RequestGuard::class, 'check'], PHP_INT_MIN);
+    Actions\expectAdded('init')->once()->with([RequestGuard::class, 'keep_cron_out'], PHP_INT_MIN);
     Filters\expectAdded('rest_pre_dispatch')->once()->with([RequestGuard::class, 'rest_pre_dispatch'], PHP_INT_MIN, 3);
     Filters\expectAdded('rest_dispatch_request')->once()->with([RequestGuard::class, 'rest_dispatch_request'], PHP_INT_MAX, 3);
     Filters\expectAdded('authenticate')->once()->with([RequestGuard::class, 'refuse_xmlrpc'], PHP_INT_MAX);
@@ -187,6 +188,8 @@ it('decides each request', function (string $script, string $method, array $para
     'front end read of a hidden page name' => ['index.php', 'GET', ['page' => 'gf_entries'], false, null],
     'front end form post' => ['index.php', 'POST', [], false, 'method:POST'],
     'XML-RPC' => ['xmlrpc.php', 'POST', [], false, 'xmlrpc'],
+    'a cron run' => ['wp-cron.php', 'GET', [], false, 'cron'],
+    'a cron run by POST' => ['wp-cron.php', 'POST', ['doing_wp_cron' => '1'], false, 'cron'],
     'logout' => ['wp-login.php', 'GET', ['action' => 'logout', '_wpnonce' => 'n'], false, null],
     'sign-in screen read' => ['wp-login.php', 'GET', ['action' => 'register'], false, null],
     'logout by POST' => ['wp-login.php', 'POST', ['action' => 'logout'], false, null],
@@ -373,6 +376,20 @@ it('keeps no user as no user', function (): void {
     $_REQUEST['action'] = 'login';
 
     expect(RequestGuard::sign_out_exempt_login(0))->toBe(0);
+});
+
+it('starts no cron run from an Auditor request', function (): void {
+    uamswp_auditor_role_as(true);
+    Functions\expect('remove_action')->once()->with('init', 'wp_cron');
+
+    RequestGuard::keep_cron_out();
+});
+
+it('leaves cron to start from any other request', function (): void {
+    uamswp_auditor_role_as(false);
+    Functions\expect('remove_action')->never();
+
+    RequestGuard::keep_cron_out();
 });
 
 it('keeps the AJAX defaults when the filter returns no list', function (): void {
