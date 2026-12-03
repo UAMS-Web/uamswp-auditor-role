@@ -35,6 +35,9 @@ final class Session
         ];
     }
 
+    /** @var list<string>|null The custom sign-in paths, held once every plugin has loaded. */
+    private static ?array $login_paths = null;
+
     /** The cookie result, held until WordPress sets the current user. */
     private static ?bool $from_cookie = null;
 
@@ -204,14 +207,24 @@ final class Session
         self::$from_cookie = null;
         self::$before_pluggable = null;
         self::$resolving = null;
+        self::$login_paths = null;
     }
 
     /**
      * The script the request is for, as WordPress names it.
+     *
+     * A custom sign-in path is `wp-login.php` from the start of the request.
+     * WPS Hide Login says so itself only on `plugins_loaded` at 9999, after
+     * the request guard has checked the request as `index.php` and refused a
+     * sign-in form's POST.
      */
     public static function script(): string
     {
         global $pagenow;
+
+        if (self::is_custom_login()) {
+            return 'wp-login.php';
+        }
 
         if (is_string($pagenow) && $pagenow !== '') {
             return $pagenow;
@@ -220,6 +233,80 @@ final class Session
         $script = isset($_SERVER['SCRIPT_NAME']) && is_string($_SERVER['SCRIPT_NAME']) ? sanitize_text_field(wp_unslash($_SERVER['SCRIPT_NAME'])) : '';
 
         return basename($script);
+    }
+
+    /**
+     * The request paths of a custom sign-in screen on this site, relative to
+     * the host and without a trailing slash: WPS Hide Login's, and a
+     * deployment's additions. Held once every plugin has loaded and filtered it.
+     *
+     * @return list<string>
+     */
+    public static function login_paths(): array
+    {
+        if (self::$login_paths !== null) {
+            return self::$login_paths;
+        }
+
+        $defaults = self::wps_hide_login_paths(defined('WPS_HIDE_LOGIN_BASENAME') ? constant('WPS_HIDE_LOGIN_BASENAME') : null);
+        $paths = apply_filters('uamswp_auditor_role_login_paths', $defaults);
+        $paths = is_array($paths) ? array_values(array_filter($paths, is_string(...))) : $defaults;
+
+        if (did_action('plugins_loaded') > 0) {
+            self::$login_paths = $paths;
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Whether the request is for a custom sign-in path, compared as WPS Hide
+     * Login compares it: the decoded path, without its trailing slash.
+     */
+    public static function is_custom_login(): bool
+    {
+        $paths = self::login_paths();
+
+        if ($paths === []) {
+            return false;
+        }
+
+        if (! isset($_SERVER['REQUEST_URI']) || ! is_string($_SERVER['REQUEST_URI'])) {
+            return false;
+        }
+
+        // A routing value only, compared against fixed paths.
+        $path = wp_parse_url(rawurldecode(wp_unslash($_SERVER['REQUEST_URI'])), PHP_URL_PATH); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+        return is_string($path) && in_array(untrailingslashit($path), $paths, true);
+    }
+
+    /**
+     * WPS Hide Login's sign-in path on this site, read as that plugin reads
+     * it: the site's own slug, else the network's when the plugin is active
+     * across the network, else `login`. None while the plugin is not loaded.
+     * Given the plugin's basename rather than reading its constant, so both
+     * answers can be tested in one process, where a constant cannot be undefined.
+     *
+     * @param  mixed  $basename  The plugin's basename, or null while it is not loaded.
+     * @return list<string>
+     */
+    public static function wps_hide_login_paths(mixed $basename): array
+    {
+        if (! is_string($basename)) {
+            return [];
+        }
+
+        $active = is_multisite() ? get_site_option('active_sitewide_plugins') : [];
+        $network = is_array($active) && isset($active[$basename]) ? get_site_option('whl_page') : null;
+
+        foreach ([get_option('whl_page'), $network] as $slug) {
+            if (is_string($slug) && $slug !== '') {
+                return [untrailingslashit(home_url($slug, 'relative'))];
+            }
+        }
+
+        return [untrailingslashit(home_url('login', 'relative'))];
     }
 
     /**

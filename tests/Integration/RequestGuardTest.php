@@ -175,6 +175,57 @@ final class RequestGuardTest extends IntegrationTestCase
         $this->assertSame('Changed', get_the_title($this->post));
     }
 
+    /**
+     * WPS Hide Login names a request for its path `wp-login.php` only late on
+     * `plugins_loaded`; the guard reads the path itself, so a password reset
+     * from a browser still signed in as the auditor is not refused.
+     */
+    public function test_a_sign_in_post_to_a_custom_login_path_is_not_refused(): void
+    {
+        $paths = static fn (): array => ['/uams-login'];
+        add_filter('uamswp_auditor_role_login_paths', $paths);
+        $uri = $_SERVER['REQUEST_URI'] ?? null;
+        wp_set_current_user($this->auditor);
+        $GLOBALS['pagenow'] = 'index.php';
+        $_SERVER['REQUEST_URI'] = '/uams-login/?action=resetpass';
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_GET = ['action' => 'resetpass'];
+        $_POST = ['pass1' => 'new-password', 'rp_key' => 'key'];
+        $_REQUEST = $_GET + $_POST;
+
+        try {
+            RequestGuard::check();
+
+            $this->assertNull(RequestGuard::refusal());
+            $this->assertSame('wp-login.php', Session::script());
+        } finally {
+            remove_filter('uamswp_auditor_role_login_paths', $paths);
+            $_SERVER['REQUEST_URI'] = $uri;
+        }
+    }
+
+    public function test_a_post_to_another_front_end_path_is_still_refused(): void
+    {
+        $paths = static fn (): array => ['/uams-login'];
+        add_filter('uamswp_auditor_role_login_paths', $paths);
+        $uri = $_SERVER['REQUEST_URI'] ?? null;
+        wp_set_current_user($this->auditor);
+        $GLOBALS['pagenow'] = 'index.php';
+        $_SERVER['REQUEST_URI'] = '/uams-login-help/?action=resetpass';
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_REQUEST = $_GET = ['action' => 'resetpass'];
+
+        try {
+            RequestGuard::check();
+            $this->fail('The POST was not refused.');
+        } catch (WPDieException) {
+            $this->assertSame('method:POST', RequestGuard::refusal());
+        } finally {
+            remove_filter('uamswp_auditor_role_login_paths', $paths);
+            $_SERVER['REQUEST_URI'] = $uri;
+        }
+    }
+
     public function test_an_auditor_rest_read_is_allowed(): void
     {
         wp_set_current_user($this->auditor);

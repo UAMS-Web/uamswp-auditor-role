@@ -13,6 +13,7 @@ A deployment changes the role through these filters, from a small must-use file 
 | `uamswp_auditor_role_ajax_actions` | The allowlisted AJAX actions. Add one only after reading what it does. |
 | `uamswp_auditor_role_get_actions` | The `action` values an admin GET may carry. |
 | `uamswp_auditor_role_allow_query` | Lets one refused statement through; see [Allowing a refused write](#allowing-a-refused-write). |
+| `uamswp_auditor_role_login_paths` | The request paths of a custom sign-in screen, relative to the host and without a trailing slash, such as `/uams-login`. WPS Hide Login's is found on its own; add another plugin's here. |
 | `uamswp_auditor_role_exempt_login_actions` | The `wp-login.php` actions that are not an Auditor session. |
 | `uamswp_auditor_role_logins` | The multisite logins, after `UAMSWP_AUDITOR_ROLE_LOGINS`. |
 
