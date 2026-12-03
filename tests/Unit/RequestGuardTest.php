@@ -117,6 +117,7 @@ it('hooks each check where it must run, with its argument count', function (): v
     Filters\expectAdded('rest_pre_dispatch')->once()->with([RequestGuard::class, 'rest_pre_dispatch'], PHP_INT_MIN, 3);
     Filters\expectAdded('rest_dispatch_request')->once()->with([RequestGuard::class, 'rest_dispatch_request'], PHP_INT_MAX, 3);
     Filters\expectAdded('authenticate')->once()->with([RequestGuard::class, 'refuse_xmlrpc'], PHP_INT_MAX);
+    Filters\expectAdded('determine_current_user')->once()->with([RequestGuard::class, 'sign_out_exempt_login'], PHP_INT_MAX);
     Actions\expectAdded('admin_init')->once()->with([RequestGuard::class, 'remove_heartbeat_writes']);
 
     RequestGuard::boot();
@@ -329,6 +330,49 @@ it('passes a REST read outside the allowed namespaces by another role, and a rou
     uamswp_auditor_role_as(true);
     expect(RequestGuard::rest_dispatch_request('kept', null, 5))->toBe('kept')
         ->and(RequestGuard::refusal())->toBeNull();
+});
+
+it('signs an Auditor out for a sign-in or reset action on wp-login.php', function (string $action): void {
+    uamswp_auditor_role_as(true, 'wp-login.php');
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('sanitize_key')->alias('strtolower');
+    $_REQUEST['action'] = $action;
+
+    expect(RequestGuard::sign_out_exempt_login(7))->toBe(0);
+})->with(['login', 'lostpassword', 'rp', 'resetpass', 'postpass']);
+
+it('keeps the user who is not an Auditor, or whose action is not exempt', function (bool $auditor, string $script, string $action): void {
+    uamswp_auditor_role_as($auditor, $script);
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('sanitize_key')->alias('strtolower');
+    $_REQUEST['action'] = $action;
+
+    expect(RequestGuard::sign_out_exempt_login(7))->toBe(7);
+})->with([
+    'an administrator signing in' => [false, 'wp-login.php', 'login'],
+    'an Auditor signing out' => [true, 'wp-login.php', 'logout'],
+    'an Auditor switching back' => [true, 'wp-login.php', 'switch_to_olduser'],
+    'an Auditor on another script' => [true, 'admin.php', 'login'],
+]);
+
+it('passes anything that is not a user ID untouched', function (mixed $user_id): void {
+    uamswp_auditor_role_as(true, 'wp-login.php');
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('sanitize_key')->alias('strtolower');
+    $_REQUEST['action'] = 'login';
+    Functions\expect('get_userdata')->never();
+
+    expect(RequestGuard::sign_out_exempt_login($user_id))->toBe($user_id);
+})->with(['false' => [false], 'a numeric string' => ['7']]);
+
+it('keeps no user as no user', function (): void {
+    uamswp_auditor_role_as(true, 'wp-login.php');
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('sanitize_key')->alias('strtolower');
+    Functions\when('get_userdata')->justReturn(false);
+    $_REQUEST['action'] = 'login';
+
+    expect(RequestGuard::sign_out_exempt_login(0))->toBe(0);
 });
 
 it('keeps the AJAX defaults when the filter returns no list', function (): void {
