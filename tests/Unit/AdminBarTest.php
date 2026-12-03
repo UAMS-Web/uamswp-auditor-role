@@ -206,14 +206,15 @@ it('keeps the nodes a deployment adds through the filter, and the defaults when 
     uamswp_auditor_role_as(true);
     Brain\Monkey\Filters\expectApplied('uamswp_auditor_role_admin_bar_nodes')->once()->with(AdminBar::kept_nodes())->andReturn($answer);
     $got = [];
-    $nodes = ['seopress' => uamswp_auditor_role_g1_node('seopress'), 'search' => uamswp_auditor_role_g1_node('search', 'top-secondary')];
+    $nodes = ['seopress' => uamswp_auditor_role_g1_node('seopress'), 'search' => uamswp_auditor_role_g1_node('search', 'top-secondary'), '42' => uamswp_auditor_role_g1_node('42')];
 
     AdminBar::remove_nodes(uamswp_auditor_role_g1_recording_bar($nodes, $got));
 
     expect($got)->toBe($removed);
 })->with([
-    'SEOPress added' => [array_merge(AdminBar::kept_nodes(), ['seopress']), []],
-    'not a list' => ['seopress', ['seopress']],
+    'SEOPress added' => [array_merge(AdminBar::kept_nodes(), ['seopress']), ['42']],
+    'not a list' => ['seopress', ['seopress', '42']],
+    'entries that are not strings' => [array_merge(AdminBar::kept_nodes(), [42, ['seopress']]), ['seopress', '42']],
 ]);
 
 it('removes the nodes from the global admin bar just before it prints', function (): void {

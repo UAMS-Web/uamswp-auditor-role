@@ -122,41 +122,50 @@ final class AdminBar
         $parents = [];
 
         foreach ($nodes as $id => $node) {
-            $parent = is_object($node) ? ($node->parent ?? false) : false;
             $ids[] = (string) $id;
-            $parents[$id] = is_string($parent) ? $parent : '';
+            $parents[$id] = is_object($node) ? ($node->parent ?? null) : null;
         }
 
         $defaults = self::kept_nodes();
-        $kept = apply_filters(self::FILTER, $defaults);
-        $kept = is_array($kept) ? $kept : $defaults;
+        $filtered = apply_filters('uamswp_auditor_role_admin_bar_nodes', $defaults);
+        $kept = [];
+
+        foreach (is_array($filtered) ? $filtered : $defaults as $node) {
+            if (is_string($node)) {
+                $kept[$node] = $node;
+            }
+        }
 
         foreach ($ids as $id) {
-            if (! in_array($id, $kept, true) && ! self::in_kept_tree($id, $parents)) {
+            if (! isset($kept[$id]) && ! self::in_kept_tree($id, $parents)) {
                 $bar->remove_node($id);
             }
         }
     }
 
     /**
-     * Whether a node is, or sits under, a menu in kept_trees(). The walk takes
-     * at most one step per node, so a parent loop a plugin made cannot hang it.
+     * Whether a node is, or sits under, a menu in kept_trees(). Each node is
+     * visited once, so a parent loop a plugin made ends the walk.
      *
-     * @param  array<array-key, string>  $parents  Each node's parent, '' for a top-level node.
+     * A top-level node's parent is not a string, so the walk ends there.
+     *
+     * @param  array<array-key, mixed>  $parents  Each node's parent, as the admin bar holds it.
+     * @param  array<array-key, string>  $seen  The nodes already visited on this walk.
      */
-    public static function in_kept_tree(string $id, array $parents): bool
+    public static function in_kept_tree(string $id, array $parents, array $seen = []): bool
     {
-        $current = $id;
-
-        foreach ($parents as $ignored) {
-            if (in_array($current, self::kept_trees(), true)) {
-                return true;
-            }
-
-            $current = $parents[$current] ?? '';
+        if (isset(array_flip(self::kept_trees())[$id])) {
+            return true;
         }
 
-        return false;
+        if (isset($seen[$id])) {
+            return false;
+        }
+
+        $seen[$id] = $id;
+        $parent = $parents[$id] ?? null;
+
+        return is_string($parent) && self::in_kept_tree($parent, $parents, $seen);
     }
 
     /**
