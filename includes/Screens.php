@@ -263,6 +263,10 @@ final class Screens
     /**
      * Whether one entry matches a screen.
      *
+     * A page is matched as core's admin.php opens it: through plugin_basename(),
+     * which trims slashes, turns `\` into `/` and drops the plugins folder, so
+     * `page=/wppusher` and `page=wppusher/` open the `wppusher` screen too.
+     *
      * @param  array<array-key, mixed>  $params
      */
     public static function matches(string $entry, string $script, array $params): bool
@@ -273,7 +277,7 @@ final class Screens
             }
 
             $slug = substr($entry, 5);
-            $page = (string) $params['page'];
+            $page = plugin_basename((string) $params['page']);
 
             return str_ends_with($slug, '*') ? str_starts_with($page, substr($slug, 0, -1)) : $slug === $page;
         }
