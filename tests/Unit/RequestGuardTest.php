@@ -42,6 +42,27 @@ function uamswp_auditor_role_rest_request(string $method, string $route = '/wp/v
 }
 
 /**
+ * A stand-in REST server whose registered routes carry the options given.
+ *
+ * @param  array<array-key, mixed>  $options  Route options by route, as WordPress registered them.
+ */
+function uamswp_auditor_role_rest_routes(array $options): void
+{
+    $server = new class($options)
+    {
+        /** @param array<array-key, mixed> $options */
+        public function __construct(private readonly array $options) {}
+
+        public function get_route_options(string $route): mixed
+        {
+            return $this->options[$route] ?? null;
+        }
+    };
+
+    Functions\when('rest_get_server')->justReturn($server);
+}
+
+/**
  * The WordPress functions check() and refuse() reach, for an Auditor on a script.
  */
 function uamswp_auditor_role_g2_request(string $script, string $method, bool $admin = true): void
@@ -93,6 +114,7 @@ it('hooks each check where it must run, with its argument count', function (): v
     Actions\expectAdded('plugins_loaded')->once()->with([RequestGuard::class, 'check'], PHP_INT_MIN);
     Actions\expectAdded('init')->once()->with([RequestGuard::class, 'check'], PHP_INT_MIN);
     Filters\expectAdded('rest_pre_dispatch')->once()->with([RequestGuard::class, 'rest_pre_dispatch'], PHP_INT_MIN, 3);
+    Filters\expectAdded('rest_dispatch_request')->once()->with([RequestGuard::class, 'rest_dispatch_request'], PHP_INT_MAX, 3);
     Filters\expectAdded('authenticate')->once()->with([RequestGuard::class, 'refuse_xmlrpc'], PHP_INT_MAX);
     Actions\expectAdded('admin_init')->once()->with([RequestGuard::class, 'remove_heartbeat_writes']);
 
@@ -195,6 +217,95 @@ it('allows an AJAX action added through the filter, keeping only names, as a lis
 
     expect(RequestGuard::ajax_actions())->toBe(['frm_forms_preview'])
         ->and(RequestGuard::reason('admin-ajax.php', 'POST', ['action' => 'frm_forms_preview'], true))->toBeNull();
+});
+
+it('lists exactly the REST namespaces an Auditor reads and the routes hidden inside them', function (): void {
+    expect(RequestGuard::rest_namespace_defaults())->toBe(['', 'wp/v2', 'oembed/1.0', 'wp-block-editor/v1', 'wp-site-health/v1'])
+        ->and(RequestGuard::rest_namespaces())->toBe(RequestGuard::rest_namespace_defaults())
+        ->and(RequestGuard::rest_hidden_routes())->toBe(['/wp-site-health/v1/directory-sizes']);
+});
+
+it('allows a REST namespace added through the filter, keeping only names, as a list', function (): void {
+    Filters\expectApplied('uamswp_auditor_role_rest_namespaces')->andReturn([5, 'seopress/v1', null]);
+
+    expect(RequestGuard::rest_namespaces())->toBe(['seopress/v1']);
+});
+
+it('keeps the REST namespace defaults when the filter returns no list', function (): void {
+    Filters\expectApplied('uamswp_auditor_role_rest_namespaces')->andReturn('wp/v2');
+
+    expect(RequestGuard::rest_namespaces())->toBe(RequestGuard::rest_namespace_defaults());
+});
+
+it('passes a REST read in a core namespace for an Auditor, keeping any other result', function (string $route, string $namespace): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes([$route => ['namespace' => $namespace]]);
+
+    expect(RequestGuard::rest_dispatch_request(null, uamswp_auditor_role_rest_request('GET', $route), $route))->toBeNull()
+        ->and(RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', $route), $route))->toBe('kept')
+        ->and(RequestGuard::refusal())->toBeNull();
+})->with([
+    'the index' => ['/', ''],
+    'posts' => ['/wp/v2/posts', 'wp/v2'],
+    'embeds' => ['/oembed/1.0/proxy', 'oembed/1.0'],
+    'editor' => ['/wp-block-editor/v1/url-details', 'wp-block-editor/v1'],
+    'a Site Health test' => ['/wp-site-health/v1/tests/loopback-requests', 'wp-site-health/v1'],
+]);
+
+it('refuses a REST read outside the allowed namespaces for an Auditor, logging the path as sent', function (): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes(['/ninja-forms-submissions/submissions/get' => ['namespace' => 'ninja-forms-submissions']]);
+    Functions\when('wp_is_serving_rest_request')->justReturn(true);
+    Functions\expect('__')->once()->with('This screen is hidden from Auditor accounts because it can show secrets or personal data.', 'uamswp-auditor-role')->andReturnFirstArg();
+
+    // Core matched the path to the route without regard to case.
+    $result = RequestGuard::rest_dispatch_request('kept', uamswp_auditor_role_rest_request('GET', '/Ninja-Forms-Submissions/submissions/get'), '/ninja-forms-submissions/submissions/get');
+
+    expect($result)->toBeInstanceOf(WP_Error::class)
+        ->and(uamswp_auditor_role_instance($result, WP_Error::class)->get_error_code())->toBe('uamswp_auditor_role_hidden')
+        ->and(uamswp_auditor_role_instance($result, WP_Error::class)->get_error_data())->toBe(['status' => 403])
+        ->and(RequestGuard::refusal())->toBe('rest-hidden:/Ninja-Forms-Submissions/submissions/get');
+});
+
+it('refuses a REST read the allowed namespaces do not cover, naming the matched route when the path is unreadable', function (array $options, mixed $request): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes($options);
+    Functions\when('wp_is_serving_rest_request')->justReturn(true);
+    Functions\when('__')->returnArg();
+
+    expect(RequestGuard::rest_dispatch_request(null, $request, '/wp-site-health/v1/directory-sizes'))->toBeInstanceOf(WP_Error::class)
+        ->and(RequestGuard::refusal())->toBe('rest-hidden:/wp-site-health/v1/directory-sizes');
+})->with([
+    'a hidden route in a core namespace' => [['/wp-site-health/v1/directory-sizes' => ['namespace' => 'wp-site-health/v1']], null],
+    'a route with no options' => [[], new stdClass],
+    'a namespace that is not text' => [['/wp-site-health/v1/directory-sizes' => ['namespace' => 5]], uamswp_auditor_role_rest_request('GET', '/wp-site-health/v1/directory-sizes')],
+    'options with no namespace' => [['/wp-site-health/v1/directory-sizes' => []], 'request'],
+    'a path that is not text' => [['/wp-site-health/v1/directory-sizes' => ['namespace' => 'abilities']], new class
+    {
+        public function get_route(): mixed
+        {
+            return null;
+        }
+    }],
+]);
+
+it('refuses a REST read outside the allowed namespaces without logging it when the API is not serving the request', function (): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_rest_routes(['/seopress/v1/posts/(?P<id>\d+)' => ['namespace' => 'seopress/v1']]);
+    Functions\when('wp_is_serving_rest_request')->justReturn(false);
+    Functions\when('__')->returnArg();
+
+    expect(RequestGuard::rest_dispatch_request(null, uamswp_auditor_role_rest_request('GET', '/seopress/v1/posts/1'), '/seopress/v1/posts/(?P<id>\d+)'))->toBeInstanceOf(WP_Error::class)
+        ->and(RequestGuard::refusal())->toBeNull();
+});
+
+it('passes a REST read outside the allowed namespaces by another role, and a route that is not text', function (): void {
+    uamswp_auditor_role_as(false);
+    expect(RequestGuard::rest_dispatch_request('kept', null, '/ninja-forms-submissions/submissions/get'))->toBe('kept');
+
+    uamswp_auditor_role_as(true);
+    expect(RequestGuard::rest_dispatch_request('kept', null, 5))->toBe('kept')
+        ->and(RequestGuard::refusal())->toBeNull();
 });
 
 it('keeps the AJAX defaults when the filter returns no list', function (): void {
