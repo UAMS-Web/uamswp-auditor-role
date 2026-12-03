@@ -181,7 +181,7 @@ final class RequestGuardTest extends IntegrationTestCase
         $this->assertSame(10, has_action('init', 'wp_cron'));
 
         // The hook is put back as it was, without re-adding core's callback.
-        $saved = clone self::init_hook();
+        $saved = clone $this->init_hook();
 
         try {
             wp_set_current_user($this->admin);
@@ -193,14 +193,14 @@ final class RequestGuardTest extends IntegrationTestCase
             RequestGuard::keep_cron_out();
             $this->assertFalse(has_action('init', 'wp_cron'), 'An Auditor request starts no cron run.');
         } finally {
-            self::set_init_hook($saved);
+            $this->set_init_hook($saved);
         }
     }
 
     /**
      * The `init` hook, which every WordPress load has.
      */
-    private static function init_hook(): \WP_Hook
+    private function init_hook(): \WP_Hook
     {
         $filters = $GLOBALS['wp_filter'] ?? null;
         $hook = is_array($filters) ? ($filters['init'] ?? null) : null;
@@ -211,7 +211,7 @@ final class RequestGuardTest extends IntegrationTestCase
     /**
      * Put the `init` hook back.
      */
-    private static function set_init_hook(\WP_Hook $hook): void
+    private function set_init_hook(\WP_Hook $hook): void
     {
         $filters = $GLOBALS['wp_filter'] ?? null;
 
