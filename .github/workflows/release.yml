@@ -2,6 +2,7 @@ name: Release
 
 # Publishing a GitHub release builds the upload ZIP from the download keep-list and
 # attaches it to the release. Nothing is committed: no dist/ directory exists.
+# The tag is checked first: it must match the plugin's version and sit on main.
 
 on:
   release:
@@ -17,9 +18,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The whole history, so the tag can be checked against main.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+      - name: Check the tag against the version and main
+        run: node scripts/check-release-tag.mjs "$GITHUB_REF_NAME" --main origin/main
       - name: Check the download archive
         run: node scripts/check-download-archive.mjs
       - name: Build the ZIP from the tag

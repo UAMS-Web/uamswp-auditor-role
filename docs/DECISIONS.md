@@ -260,3 +260,16 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Adding each plugin's node ID to the removal list (it missed an item installed only on the server). Keeping every child of the site menu (a plugin's action can sit there).
 
 **Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 A release tag must match the plugin's version and sit on main (area: operations)
+
+**Decision.**
+
+- **`release.yml` runs `scripts/check-release-tag.mjs` before it builds anything.** The release fails unless the tag is `v` and a version (`v1.2.3`), the main file's `Version` header, readme.txt's `Stable tag` and a changelog entry at the tag all name that version, and the tagged commit is on `origin/main`.
+- **The check is Node, like the other release scripts**, and the job checks out the whole history to read `main`. It adds no action and no cache to a job that holds a write token.
+
+**Why.** The ZIP and the checksum list are named after the tag. A tag on a commit whose header still said the last version shipped that code under the new version's name, and a tag on a commit that was never merged shipped code no review or CI run had passed.
+
+**Rejected.** A PHP check tested like `check-mutation-run.php` (the release job would need `setup-php`, a third-party action, in a job with `contents: write`). A tag ruleset as the only guard (a repository setting, outside the code; worth adding too).
+
+**Companion.** `README.md`, Cut a release.

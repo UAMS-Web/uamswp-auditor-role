@@ -30,7 +30,7 @@ The [wiki](https://github.com/UAMS-Web/uamswp-auditor-role/wiki) holds the rest 
 | `tests/Unit/` | Pest 5 and Brain Monkey: no WordPress, no database. |
 | `tests/Integration/` | PHPUnit 9.6 on `wp-phpunit`, with its own `composer.json`. |
 | `tests/Walk/` | The screen walk: every admin screen and AJAX action visited as an Auditor, with writes read from MySQL's binary log. |
-| `scripts/` | `build-zip.mjs` (upload ZIP), `checksums.mjs` (the release checksum list), `check-download-archive.mjs` (keep-list check), `lint-floor.php` (floor lint), `discover-files.php` (the file-only discovery fallback). |
+| `scripts/` | `build-zip.mjs` (upload ZIP), `checksums.mjs` (the release checksum list), `check-release-tag.mjs` (the release tag against the version and `main`), `check-download-archive.mjs` (keep-list check), `lint-floor.php` (floor lint), `discover-files.php` (the file-only discovery fallback). |
 | `docs/DECISIONS.md` | The decision log. |
 | `docs/wiki/` | The wiki pages: deploying, offboarding, log review, the screen walk, writes on load and the reference. |
 | `docs/wiki/` | The wiki's pages, published by the **Publish wiki** workflow. |
@@ -85,9 +85,9 @@ To make a plugin **private**: make the repository private, delete `.github/workf
 
 ## Cut a release
 
-1. Raise `Version` in the header, `UAMS_PLUGIN_TEMPLATE_VERSION` in the main file, and `Stable tag` and the changelog in `readme.txt`.
-2. Merge to `main`, then publish a GitHub release whose tag is the version (`v1.2.3`).
-3. `release.yml` builds `uamswp-auditor-role-1.2.3.zip` from the tag with the download keep-list, writes `uamswp-auditor-role-1.2.3.sha256` (`node scripts/checksums.mjs`), and attaches both to the release. Build one locally with `composer build` (it lands in `build/`, which is ignored).
+1. Raise `Version` in the header of the main file, and `Stable tag` and the changelog in `readme.txt`.
+2. Merge to `main`, then publish a GitHub release whose tag is the version (`v1.2.3`), on a commit on `main`.
+3. `release.yml` first runs `node scripts/check-release-tag.mjs`, which fails the release unless the tag is `v` and a version, the header, the `Stable tag` and a changelog entry at the tag all name that version, and the tagged commit is on `main`. Then it builds `uamswp-auditor-role-1.2.3.zip` from the tag with the download keep-list, writes `uamswp-auditor-role-1.2.3.sha256` (`node scripts/checksums.mjs`), and attaches both to the release. Build one locally with `composer build` (it lands in `build/`, which is ignored).
 
 Sites deploy a branch through WP Pusher, so nothing is built at deploy time and no `dist/` directory is committed. Runtime libraries a plugin needs are committed.
 
