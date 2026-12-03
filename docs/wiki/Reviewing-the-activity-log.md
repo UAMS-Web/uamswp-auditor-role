@@ -1,4 +1,4 @@
-Written against v0.4.0.
+Written against v0.5.0.
 
 The activity log is a control only if someone reads it. Who reviews it is each deployment's decision; this page says where to read it and what to look for. The full guidance is [Reviewing the log in `docs/OPERATIONS.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/OPERATIONS.md#reviewing-the-log).
 
