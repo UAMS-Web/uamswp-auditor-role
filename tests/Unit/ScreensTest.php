@@ -50,6 +50,7 @@ const UAMSWP_AUDITOR_ROLE_G1_WIDGETS = ['dashboard_quick_press', 'wp_mail_smtp_r
 
 beforeEach(function (): void {
     uamswp_auditor_role_reset();
+    uamswp_auditor_role_plugin_basename();
     Functions\when('sanitize_text_field')->returnArg();
 });
 
@@ -83,6 +84,12 @@ it('matches an entry against a screen', function (string $entry, string $script,
     'prefix, another page' => ['page:mla-settings-menu*', 'upload.php', ['page' => 'mla-menu'], false],
     'prefix, no page' => ['page:mla-settings-menu*', 'options-general.php', [], false],
     'prefix, one character short of it' => ['page:mla-settings-menu*', 'options-general.php', ['page' => 'mla-settings-men'], false],
+    'page with a leading slash' => ['page:wppusher', 'admin.php', ['page' => '/wppusher'], true],
+    'page with a trailing slash' => ['page:gf_entries', 'admin.php', ['page' => 'gf_entries/'], true],
+    'page with a backslash' => ['page:wppusher', 'admin.php', ['page' => '\\wppusher'], true],
+    'page under the plugins folder' => ['page:wppusher', 'admin.php', ['page' => '/srv/wp-content/plugins/wppusher'], true],
+    'file page with a doubled slash' => ['page:relevanssi-premium/relevanssi.php', 'admin.php', ['page' => 'relevanssi-premium//relevanssi.php'], true],
+    'prefix, a padded page under it' => ['page:mla-settings-menu*', 'options-general.php', ['page' => '/mla-settings-menu-view/'], true],
     'an exact entry is not a prefix' => ['page:genesis', 'admin.php', ['page' => 'genesis-import-export'], false],
     'a star mid-slug is literal' => ['page:a*b', 'admin.php', ['page' => 'a*b'], true],
     'script' => ['export.php', 'export.php', [], true],

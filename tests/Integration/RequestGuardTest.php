@@ -247,6 +247,78 @@ final class RequestGuardTest extends IntegrationTestCase
     }
 
     /**
+     * Core registers the index with no namespace option; it lists the routes
+     * and returns no data, so it stays open.
+     */
+    public function test_an_auditor_reads_the_api_index(): void
+    {
+        wp_set_current_user($this->auditor);
+
+        $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/'))->get_status());
+    }
+
+    /**
+     * A plugin's read route gated on `manage_options`, as Ninja Forms gates its
+     * submissions: the role holds the capability, so only the namespace check
+     * stands between an Auditor and the entries.
+     */
+    public function test_an_auditor_rest_read_in_a_plugin_namespace_is_refused(): void
+    {
+        $this->with_plugin_route(function (): void {
+            wp_set_current_user($this->auditor);
+
+            // Core matches the path to the route without regard to case.
+            foreach (['/uamswp-test/v1/entries', '/UAMSWP-Test/v1/Entries'] as $path) {
+                $response = rest_do_request(new WP_REST_Request('GET', $path));
+                $error = $response->as_error();
+
+                $this->assertSame(403, $response->get_status(), $path);
+                $this->assertSame('uamswp_auditor_role_hidden', $error instanceof \WP_Error ? $error->get_error_code() : null, $path);
+            }
+
+            add_filter('uamswp_auditor_role_rest_namespaces', $allow = static fn (array $namespaces): array => [...$namespaces, 'uamswp-test/v1']);
+            $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/uamswp-test/v1/entries'))->get_status());
+            remove_filter('uamswp_auditor_role_rest_namespaces', $allow);
+        });
+    }
+
+    public function test_an_administrator_rest_read_in_a_plugin_namespace_is_unaffected(): void
+    {
+        $this->with_plugin_route(function (): void {
+            wp_set_current_user($this->admin);
+
+            // The mixed-case path reaches the route too, which is why the guard
+            // reads the matched route rather than the path.
+            $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/uamswp-test/v1/entries'))->get_status());
+            $this->assertSame(200, rest_do_request(new WP_REST_Request('GET', '/UAMSWP-Test/v1/Entries'))->get_status());
+        });
+    }
+
+    /**
+     * Run a callback with a plugin's read route registered on a fresh REST server.
+     */
+    private function with_plugin_route(callable $callback): void
+    {
+        $register = static function (): void {
+            register_rest_route('uamswp-test/v1', '/entries', [
+                'methods' => 'GET',
+                'callback' => static fn (): array => ['entries' => ['someone@example.com']],
+                'permission_callback' => static fn (): bool => current_user_can('manage_options'),
+            ]);
+        };
+
+        add_action('rest_api_init', $register);
+        $GLOBALS['wp_rest_server'] = null;
+
+        try {
+            $callback();
+        } finally {
+            remove_action('rest_api_init', $register);
+            $GLOBALS['wp_rest_server'] = null;
+        }
+    }
+
+    /**
      * XML-RPC is detected by the XMLRPC_REQUEST constant, and defining it here
      * would switch every later test's wp_die() to the XML-RPC handler: it
      * cannot be undefined, and a separate process deadlocks on the test
