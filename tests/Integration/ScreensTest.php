@@ -113,6 +113,28 @@ final class ScreensTest extends IntegrationTestCase
         $this->assertSame('hidden:admin.php?page=gf_entries', RequestGuard::refusal());
     }
 
+    public function test_a_hidden_screen_behind_a_slash_is_refused_for_an_auditor(): void
+    {
+        wp_set_current_user($this->auditor);
+        $GLOBALS['pagenow'] = 'admin.php';
+
+        foreach (['/gf_entries', 'gf_entries/', '\\gf_entries', WP_PLUGIN_DIR.'/gf_entries'] as $page) {
+            Session::reset();
+            RequestGuard::reset();
+            $_GET = ['page' => $page];
+
+            // Core's admin.php opens this same screen for the padded value.
+            $this->assertSame('gf_entries', plugin_basename($page));
+
+            try {
+                RequestGuard::check();
+                $this->fail('The hidden screen behind '.$page.' was not refused.');
+            } catch (WPDieException $refused) {
+                $this->assertStringContainsString('hidden from Auditor accounts', $refused->getMessage());
+            }
+        }
+    }
+
     public function test_an_administrator_opens_a_hidden_screen(): void
     {
         wp_set_current_user($this->admin);

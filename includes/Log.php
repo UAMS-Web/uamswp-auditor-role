@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace UAMSWeb\AuditorRole;
 
 use WP_User;
+use wpdb;
 
 defined('ABSPATH') || exit;
 
@@ -132,20 +133,55 @@ final class Log
 
         $method = isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_key(wp_unslash($_SERVER['REQUEST_METHOD']))) : '';
         $uri = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI']) ? esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        $table = self::table();
 
-        DatabaseGuard::bypass(static function () use ($wpdb, $event, $user_id, $login, $detail, $method, $uri): void {
-            $wpdb->insert(self::table(), [
-                'logged_at' => gmdate('Y-m-d H:i:s'),
-                'user_id' => $user_id,
-                'user_login' => substr($login, 0, 60),
-                'blog_id' => get_current_blog_id(),
-                'event' => $event,
-                'method' => substr($method, 0, 10),
-                'screen' => substr(self::screen(), 0, 191),
-                'url' => substr(self::redact_url($uri), 0, 2048),
-                'detail' => substr($detail, 0, 1000),
-            ], ['%s', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s']);
+        // Every value is worked out before the bypass opens, so no other
+        // plugin's filter runs while the guard is suspended.
+        $row = [
+            'logged_at' => gmdate('Y-m-d H:i:s'),
+            'user_id' => $user_id,
+            'user_login' => substr($login, 0, 60),
+            'blog_id' => get_current_blog_id(),
+            'event' => $event,
+            'method' => substr($method, 0, 10),
+            'screen' => substr(self::screen(), 0, 191),
+            'url' => substr(self::redact_url($uri), 0, 2048),
+            'detail' => substr($detail, 0, 1000),
+        ];
+
+        DatabaseGuard::bypass(static function () use ($wpdb, $table, $row, $event, $user_id): void {
+            if ($wpdb->insert($table, self::fit($wpdb, $table, $row), ['%s', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s']) === false) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log(sprintf('UAMS Auditor Role: the activity log did not save a %s row for user %d: %s', $event, $user_id, $wpdb->last_error));
+            }
         });
+    }
+
+    /**
+     * A row's text as its columns can hold it.
+     *
+     * wpdb refuses a whole row, quietly, when one value holds a character
+     * its column cannot store: a byte sequence that is not UTF-8, a
+     * character split by the byte cuts above, or a four-byte character in a
+     * `utf8` column. An auditor controls the page name, the URL and the
+     * refused action, so one such character would keep a request out of the
+     * log. Core's own check strips those characters and trims to the column
+     * here, so the insert passes the same check.
+     *
+     * @param  wpdb  $wpdb
+     * @param  array<string, int|string>  $row
+     * @return array<string, int|string>
+     */
+    private static function fit(object $wpdb, string $table, array $row): array
+    {
+        foreach ($row as $column => $value) {
+            if (is_string($value)) {
+                $fitted = $wpdb->strip_invalid_text_for_column($table, $column, $value);
+                $row[$column] = is_string($fitted) ? $fitted : $value;
+            }
+        }
+
+        return $row;
     }
 
     /**

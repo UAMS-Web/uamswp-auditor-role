@@ -46,6 +46,22 @@ function uamswp_auditor_role_as(bool $auditor, string $script = 'index.php'): WP
 }
 
 /**
+ * Stand in for core's plugin_basename() with its own steps: `\` becomes `/`,
+ * repeated slashes collapse, the plugins or must-use plugins folder is dropped
+ * from the front, and slashes are trimmed from both ends. Core documents a
+ * string argument, so anything else stops the test.
+ */
+function uamswp_auditor_role_plugin_basename(): void
+{
+    when('plugin_basename')->alias(static function (mixed $file): string {
+        $file = (string) preg_replace('|(?<=.)/+|', '/', str_replace('\\', '/', uamswp_auditor_role_string($file)));
+        $file = (string) preg_replace('#^/srv/wp-content/plugins/|^/srv/wp-content/mu-plugins/#', '', $file);
+
+        return trim($file, '/');
+    });
+}
+
+/**
  * The value at a path of keys through nested arrays, or null where the path ends early.
  */
 function uamswp_auditor_role_at(mixed $value, int|string ...$path): mixed

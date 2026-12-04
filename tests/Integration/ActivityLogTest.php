@@ -154,6 +154,44 @@ final class ActivityLogTest extends IntegrationTestCase
         $this->assertStringNotContainsString('changed', $rows[0]['detail']);
     }
 
+    /**
+     * Values an auditor controls that wpdb would refuse whole: a page name the
+     * 191-byte cut splits mid-character, a refused action that is not UTF-8,
+     * and a URL that is not UTF-8.
+     *
+     * @return array<string, array{string, string, string, string}>
+     */
+    public static function unstorable_values(): array
+    {
+        return [
+            'a page name cut mid-character' => ['a'.str_repeat("\u{e9}", 100), '', '/wp-admin/', 'screen'],
+            'a refused action that is not UTF-8' => ['', "ajax:\xFF", '/wp-admin/admin-ajax.php', 'detail'],
+            'a URL that is not UTF-8' => ['', '', "/wp-admin/users.php?x=\xFF", 'url'],
+        ];
+    }
+
+    /**
+     * @dataProvider unstorable_values
+     */
+    public function test_a_value_its_column_cannot_hold_still_writes_the_row(string $page, string $detail, string $uri, string $column): void
+    {
+        wp_set_current_user($this->auditor);
+        $GLOBALS['pagenow'] = 'admin.php';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['REQUEST_URI'] = $uri;
+
+        if ($page !== '') {
+            $_GET['page'] = $page;
+        }
+
+        Log::write('refused', $this->auditor, 'auditor', $detail);
+
+        $rows = $this->rows();
+
+        $this->assertCount(1, $rows, 'The row was not saved.');
+        $this->assertTrue(mb_check_encoding(self::as_string($rows[0][$column]), 'UTF-8'));
+    }
+
     public function test_another_role_writes_no_row(): void
     {
         wp_set_current_user($this->admin);

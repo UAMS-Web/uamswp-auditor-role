@@ -62,6 +62,14 @@ function uamswp_auditor_role_g4_log_rows(): ArrayObject
 
             return 1;
         }
+
+        /**
+         * Every value fits its column here.
+         */
+        public function strip_invalid_text_for_column(string $table, string $column, string $value): string
+        {
+            return $value;
+        }
     };
 
     return $rows;
