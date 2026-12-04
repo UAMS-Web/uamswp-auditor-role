@@ -61,9 +61,9 @@ The line names the event, the user ID and the database's error: `UAMS Auditor Ro
 
 ## An auditor can still sign in after the audit ended
 
-**Cause:** an Auditor account has no end date unless one is set, and an end date set to today leaves the account working through the whole of today in the site's time zone. On a multisite network, a login still listed in `UAMSWP_AUDITOR_ROLE_LOGINS` is added back to every site it visits.
+**Cause:** an Auditor account has no end date unless one is set, and an end date set to today leaves the account working through the whole of today in the site's time zone. On a multisite network, a login still listed in `UAMSWP_AUDITOR_ROLE_LOGINS` is added back to every site it visits. The end date is read only while the account holds the Auditor role, so an account whose role was taken off signs in again.
 
-**Fix:** follow [Offboarding an auditor](Offboarding-an-auditor.md): an end date of yesterday computed with `wp_date()`, the login removed from the constant, and every session destroyed.
+**Fix:** follow [Offboarding an auditor](Offboarding-an-auditor.md): an end date of yesterday computed with `wp_date()`, the login removed from the constant, and every session destroyed. Give the role back (`wp user set-role <login> auditor`) or delete the account.
 
 ## The screen walk reports a write on a screen
 

@@ -59,7 +59,9 @@ Store the export with the audit's records, outside this repository.
 - **Multisite, every site and the account:** `wp user delete <login> --network --yes`.
 - **Multisite, one site only:** `wp user delete <login> --url=<site URL> --yes` removes the account from that site and keeps it on the others.
 
-To keep the account but end its audit access instead, take the role off it on each site: `wp user remove-role <login> auditor`, with `--url=` per site on a network. Steps 1 and 3 already stop it signing in.
+To keep the account but end its audit access instead, skip this step and leave the Auditor role on it. Steps 1 and 3 stop it signing in only while it holds the role: the end date is read for an Auditor account alone.
+
+Do not take the role off (`wp user remove-role <login> auditor`) to end access. Without the role, the plugin no longer reads the end date, so the account signs in again, with none of the plugin's limits on its own profile. To end access for good, delete the account as above.
 
 ## 6. Check
 

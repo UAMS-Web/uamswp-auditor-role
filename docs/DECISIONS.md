@@ -344,3 +344,16 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Reading other date formats (each one guessed is a format someone else reads differently).
 
 **Companion.** The wiki page Offboarding an auditor.
+
+## 2026-12-03 The end date applies only to an account that holds the Auditor role (area: role)
+
+**Decision.**
+
+- **The end date is read only while the account holds the Auditor role**, as before. An account whose audit has ended keeps the role with the passed end date, or is deleted.
+- **The offboarding guide no longer offers taking the role off as a way to end access.** It said "Steps 1 and 3 already stop it signing in", which was true only while the role stayed.
+
+**Why.** Without the role the plugin stops reading the end date, so an account offboarded that way signed in again. Refusing a passed end date whatever the role would instead lock out a person later given a role of their own (an Editor who was once an auditor) by a value nobody shows on their profile.
+
+**Rejected.** Refusing a sign-in on a passed end date for every role. Deleting the end date when the role is taken off (the account would still sign in).
+
+**Companion.** The wiki pages Offboarding an auditor and Troubleshooting.

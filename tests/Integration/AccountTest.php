@@ -92,6 +92,22 @@ final class AccountTest extends IntegrationTestCase
         }
     }
 
+    /**
+     * The offboarding guide's advice rests on this: the end date stops a
+     * sign-in only while the account holds the role, so ending access means
+     * keeping the role or deleting the account.
+     */
+    public function test_a_passed_end_date_stops_a_sign_in_only_while_the_account_holds_the_role(): void
+    {
+        update_user_meta($this->auditor, Account::END_DATE, wp_date('Y-m-d', time() - DAY_IN_SECONDS));
+        $this->assertInstanceOf(WP_Error::class, $this->sign_in());
+
+        $this->user()->remove_role(Role::NAME);
+        clean_user_cache($this->auditor);
+
+        $this->assertInstanceOf(WP_User::class, $this->sign_in());
+    }
+
     public function test_an_account_with_no_end_date_never_expires(): void
     {
         delete_user_meta($this->auditor, Account::END_DATE);
