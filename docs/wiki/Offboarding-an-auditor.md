@@ -1,4 +1,4 @@
-Written against v0.5.1.
+Written against v0.6.0.
 
 An Auditor account has no end date unless one is set, so ending an auditor's access is a deliberate step.
 

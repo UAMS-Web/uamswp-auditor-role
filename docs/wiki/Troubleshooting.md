@@ -1,4 +1,4 @@
-Written against v0.5.1.
+Written against v0.6.0.
 
 - [An administrator notice says Auditor accounts hold no capabilities](#an-administrator-notice-says-auditor-accounts-hold-no-capabilities)
 - [An auditor cannot see a plugin's posts](#an-auditor-cannot-see-a-plugins-posts)

@@ -1,4 +1,4 @@
-Written against v0.5.1.
+Written against v0.6.0.
 
 The activity log is a control only if someone reads it. Who reviews it is each deployment's decision; this page says where to read it and what to look for. Commands are WP-CLI, run from the WordPress root; on a multisite network, a command without `--url` acts on the main site.
 
@@ -22,7 +22,7 @@ The activity log is a control only if someone reads it. Who reviews it is each d
 | Event | Written when |
 | --- | --- |
 | `view` | An Auditor opened a page, and nothing was refused. |
-| `refused` | The guard refused the request: a save, an acting link, an AJAX action not on the list, a REST write, a hidden screen. `detail` names the reason, and any database writes refused with it. |
+| `refused` | The guard refused the request: a save, an acting link, an AJAX action not on the list, a REST write, a REST read outside core's namespaces (`rest-hidden:<path>`), a request to `wp-cron.php` (`cron`), a hidden screen. `detail` names the reason, and any database writes refused with it. |
 | `db_refused` | The page loaded, but it tried to write to the database and the guard refused the write. `detail` names each statement's verb and table, and the option for an option write. |
 | `login` | An Auditor signed in. |
 | `logout` | An Auditor signed out. |
