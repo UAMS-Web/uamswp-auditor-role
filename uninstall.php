@@ -5,7 +5,8 @@
  * plugin removes its data. Deactivation never does.
  *
  * A must-use plugin is never deleted this way; removing it is the procedure in
- * docs/wiki/Deploying-the-plugin.md, which ends with `wp role delete auditor` on each site.
+ * docs/wiki/Deploying-the-plugin.md: the folder first, then `wp role delete auditor` on
+ * each site, then the loader stub.
  */
 
 declare(strict_types=1);
