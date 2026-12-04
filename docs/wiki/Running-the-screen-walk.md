@@ -1,4 +1,4 @@
-Written against v0.6.0.
+Written against v0.7.0.
 
 The screen walk is the evidence that the guard holds against a real plugin set. It signs in as an Auditor, visits every admin menu slug and every hidden script screen of every site and every `admin-ajax.php` action, and fails on any database write other than the plugin's own activity log. Run it on a copy of an install before the plugin goes to that install's servers.
 

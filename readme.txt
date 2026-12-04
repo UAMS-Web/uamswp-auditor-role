@@ -4,7 +4,7 @@ Tags: audit, roles, read-only
 Requires at least: 6.8
 Tested up to: 7.0
 Requires PHP: 8.2
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -21,6 +21,11 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 3. Check the files against the release's `.sha256` list. See https://github.com/UAMS-Web/uamswp-auditor-role/wiki/Deploying-the-plugin
 
 == Changelog ==
+
+= 0.7.0 =
+* New: an optional read-only editor, off unless a deployment adds `add_filter( 'uamswp_auditor_role_editor', '__return_true' );`. An Auditor then gets an Edit link on list screens and opens a post in the block or classic editor to read every block and its settings, ACF block fields included. Saving, autosave and every field are locked, a banner says nothing can be saved, and leaving asks nothing. Opening a post writes no edit lock and deletes no autosave. Custom field boxes are hidden except on providers and locations (`uamswp_auditor_role_editor_field_types`), and the post password reads as `[masked]`. Every save is still refused by the guard.
+* Changed: the "Add New" button and menu entries such as Add Page and Add Media File are hidden from an Auditor, since each opens a screen the guard always refuses. In the read-only editor, the block editor's "+" button and the classic editor's add, remove, preview and inline Edit links are hidden too.
+* Security: the removal guide deletes the plugin folder first, then the role on each site, then the loader stub. While the plugin loads it creates the role again, so a role deleted first came back on the next request and, once the files were gone, held `manage_options` with no guard.
 
 = 0.6.0 =
 * Security: an Auditor's REST read is refused unless its route is in one of core's namespaces (the API's index, `wp/v2`, `oembed/1.0`, `wp-block-editor/v1`, `wp-site-health/v1`), so a plugin's read route cannot return what its hidden screen shows. Site Health's directory sizes, read only by the hidden Info tab, are refused too. A refused read is logged as `rest-hidden:<path>`. The `uamswp_auditor_role_rest_namespaces` filter adds a namespace.

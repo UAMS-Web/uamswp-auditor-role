@@ -1,4 +1,4 @@
-Written against v0.6.0.
+Written against v0.7.0.
 
 The database guard refuses every statement that is not a read during an Auditor session ([#9](https://github.com/UAMS-Web/uamswp-auditor-role/issues/9)). Some screens write on an ordinary page load, so for an auditor those writes fail. Each one found is listed here with the decision for it. The `db_refused` rows of the activity log name the table and, for options, the option, so a new case can be read from the log.
 
