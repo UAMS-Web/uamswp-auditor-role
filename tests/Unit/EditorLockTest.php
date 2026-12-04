@@ -31,10 +31,16 @@ function uamswp_auditor_role_g9_setup(bool $auditor = true, mixed $enabled = tru
 /**
  * A read of the edit screen, or a save to it.
  */
-function uamswp_auditor_role_g9_request(string $method = 'GET'): void
+function uamswp_auditor_role_g9_request(string $method = 'GET', mixed $post = '12'): void
 {
     $_SERVER['REQUEST_METHOD'] = $method;
     $_GET['action'] = 'edit';
+    unset($_GET['post']);
+
+    if ($post !== null) {
+        $_GET['post'] = $post;
+    }
+
     Functions\when('is_admin')->justReturn(true);
     Functions\when('wp_doing_ajax')->justReturn(false);
     Functions\when('wp_is_serving_rest_request')->justReturn(false);
@@ -59,11 +65,11 @@ function uamswp_auditor_role_g9_screen(?bool $block_editor): void
 
 beforeEach(function (): void {
     uamswp_auditor_role_reset();
-    unset($_SERVER['REQUEST_METHOD'], $_GET['action'], $GLOBALS['wp_meta_boxes']);
+    unset($_SERVER['REQUEST_METHOD'], $_GET['action'], $_GET['post'], $GLOBALS['wp_meta_boxes']);
 });
 
 afterEach(function (): void {
-    unset($_SERVER['REQUEST_METHOD'], $_GET['action'], $GLOBALS['wp_meta_boxes']);
+    unset($_SERVER['REQUEST_METHOD'], $_GET['action'], $_GET['post'], $GLOBALS['wp_meta_boxes']);
 });
 
 it('hooks each part of the lock', function (): void {
@@ -73,7 +79,7 @@ it('hooks each part of the lock', function (): void {
     Filters\expectAdded('block_editor_settings_all')->once()->with([EditorLock::class, 'lock_blocks'], PHP_INT_MAX);
     Filters\expectAdded('update_post_metadata')->once()->with([EditorLock::class, 'skip_edit_lock'], 0, 3);
     Filters\expectAdded('add_post_metadata')->once()->with([EditorLock::class, 'skip_edit_lock'], 0, 3);
-    Filters\expectAdded('pre_delete_post')->once()->with([EditorLock::class, 'skip_delete'], 0);
+    Filters\expectAdded('pre_delete_post')->once()->with([EditorLock::class, 'skip_delete'], 0, 2);
     Actions\expectAdded('add_meta_boxes')->once()->with([EditorLock::class, 'remove_field_boxes'], PHP_INT_MAX);
     Filters\expectAdded('edit_post_password')->once()->with([EditorLock::class, 'mask_password'], PHP_INT_MAX);
     Actions\expectAdded('rest_api_init')->once()->with([EditorLock::class, 'hook_rest_password']);
@@ -175,12 +181,19 @@ it('locks the block list for an Auditor and leaves other values alone', function
     expect(EditorLock::lock_blocks(['titlePlaceholder' => 'x']))->toBe(['titlePlaceholder' => 'x']);
 });
 
-it('skips the edit lock and any delete while an Auditor reads the editor', function (): void {
+it('skips the edit lock while an Auditor reads the editor', function (): void {
     uamswp_auditor_role_g9_setup();
     uamswp_auditor_role_g9_request();
 
-    expect(EditorLock::skip_edit_lock(null, 12, '_edit_lock'))->toBeTrue()
-        ->and(EditorLock::skip_delete(null))->toBeFalse();
+    expect(EditorLock::skip_edit_lock(null, 12, '_edit_lock'))->toBeTrue();
+});
+
+it('skips deleting the autosave of the post an Auditor opens', function (): void {
+    uamswp_auditor_role_g9_setup();
+    uamswp_auditor_role_g9_request();
+    Functions\when('wp_is_post_autosave')->justReturn(12);
+
+    expect(EditorLock::skip_delete(null, new WP_Post((object) ['ID' => 40])))->toBeFalse();
 });
 
 it('leaves other meta, a save, and another role\'s edit lock alone', function (bool $auditor, string $method, string $key): void {
@@ -194,14 +207,22 @@ it('leaves other meta, a save, and another role\'s edit lock alone', function (b
     'another role' => [false, 'GET', '_edit_lock'],
 ]);
 
-it('deletes as asked outside a read of the editor or for another role', function (bool $auditor, string $method): void {
+it('lets every other delete reach the guard', function (bool $auditor, string $method, mixed $opened, mixed $autosave_of, mixed $post, string $script): void {
     uamswp_auditor_role_g9_setup($auditor);
-    uamswp_auditor_role_g9_request($method);
+    uamswp_auditor_role_g9_request($method, $opened);
+    $GLOBALS['pagenow'] = $script;
+    Functions\when('wp_is_post_autosave')->justReturn($autosave_of);
 
-    expect(EditorLock::skip_delete(null))->toBeNull();
+    expect(EditorLock::skip_delete(null, $post))->toBeNull();
 })->with([
-    'a save' => [true, 'POST'],
-    'another role' => [false, 'GET'],
+    'another post\'s autosave' => [true, 'GET', '12', 13, new WP_Post((object) ['ID' => 40]), 'post.php'],
+    'a post that is not an autosave' => [true, 'GET', '12', false, new WP_Post((object) ['ID' => 40]), 'post.php'],
+    'no post opened' => [true, 'GET', null, 12, new WP_Post((object) ['ID' => 40]), 'post.php'],
+    'a post id that is not a number' => [true, 'GET', 'x', 0, new WP_Post((object) ['ID' => 40]), 'post.php'],
+    'a save' => [true, 'POST', '12', 12, new WP_Post((object) ['ID' => 40]), 'post.php'],
+    'another screen' => [true, 'GET', '12', 12, new WP_Post((object) ['ID' => 40]), 'edit.php'],
+    'another role' => [false, 'GET', '12', 12, new WP_Post((object) ['ID' => 40]), 'post.php'],
+    'no post object' => [true, 'GET', '12', 12, 40, 'post.php'],
 ]);
 
 it('keeps the custom fields of providers and locations, and a deployment\'s list', function (): void {

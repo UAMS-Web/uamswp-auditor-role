@@ -82,6 +82,7 @@ it('hooks the capability map before MetaCaps and the row actions last', function
     Filters\expectAdded('post_row_actions')->once()->with([Editor::class, 'row_actions'], PHP_INT_MAX, 2);
     Filters\expectAdded('page_row_actions')->once()->with([Editor::class, 'row_actions'], PHP_INT_MAX, 2);
     Filters\expectAdded('uamswp_auditor_role_ajax_actions')->once()->with([Editor::class, 'ajax_actions']);
+    Filters\expectAdded('acf/blocks/render_capability')->once()->with([Editor::class, 'block_render_capability'], PHP_INT_MAX);
 
     Editor::boot();
 });
@@ -287,3 +288,33 @@ it('passes values that are not actions or a post through unchanged', function (m
     'actions that are not an array' => ['nope', new WP_Post((object) ['ID' => 12])],
     'a post that is not a WP_Post' => [[], 12],
 ]);
+
+it('denies an Auditor every comment edit, whether the editor is on or off', function (mixed $enabled): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_g8_enabled($enabled);
+    uamswp_auditor_role_g8_request();
+    uamswp_auditor_role_g8_post();
+
+    expect(Editor::map(['edit_others_posts'], 'edit_comment', 7, [5]))->toBe(['do_not_allow']);
+})->with([
+    'on' => [true],
+    'off' => [false],
+]);
+
+it('leaves comment edits alone for another role and for a malformed check', function (bool $auditor, mixed $user_id): void {
+    uamswp_auditor_role_as($auditor);
+
+    expect(Editor::map(['edit_others_posts'], 'edit_comment', $user_id, [5]))->toBe(['edit_others_posts']);
+})->with([
+    'another role' => [false, 7],
+    'a user id that is not an int' => [true, '7'],
+]);
+
+it('denies ACF\'s fallback render check to an Auditor only', function (): void {
+    uamswp_auditor_role_as(true);
+    expect(Editor::block_render_capability('edit_theme_options'))->toBe('do_not_allow');
+
+    uamswp_auditor_role_reset();
+    uamswp_auditor_role_as(false);
+    expect(Editor::block_render_capability('edit_theme_options'))->toBe('edit_theme_options');
+});

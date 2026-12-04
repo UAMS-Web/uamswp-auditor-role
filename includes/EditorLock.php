@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\AuditorRole;
 
+use WP_Post;
 use WP_REST_Response;
 
 defined('ABSPATH') || exit;
@@ -114,7 +115,7 @@ JS;
         add_filter('block_editor_settings_all', [self::class, 'lock_blocks'], PHP_INT_MAX);
         add_filter('update_post_metadata', [self::class, 'skip_edit_lock'], 0, 3);
         add_filter('add_post_metadata', [self::class, 'skip_edit_lock'], 0, 3);
-        add_filter('pre_delete_post', [self::class, 'skip_delete'], 0);
+        add_filter('pre_delete_post', [self::class, 'skip_delete'], 0, 2);
         add_action('add_meta_boxes', [self::class, 'remove_field_boxes'], PHP_INT_MAX);
         add_filter('edit_post_password', [self::class, 'mask_password'], PHP_INT_MAX);
         add_action('rest_api_init', [self::class, 'hook_rest_password']);
@@ -221,17 +222,28 @@ JS;
     }
 
     /**
-     * Delete nothing while an Auditor reads the editor. Opening a draft
-     * deletes an autosave older than the post, which the database guard
-     * would refuse and log.
+     * Skip one delete while an Auditor opens a post: opening a draft deletes
+     * its autosave when the autosave is older than the post, which the
+     * database guard would refuse and log. Only that autosave, of the post
+     * being opened, on the edit screen; every other delete still reaches the
+     * guard and is refused and logged.
      */
-    public static function skip_delete(mixed $delete): mixed
+    public static function skip_delete(mixed $delete, mixed $post): mixed
     {
-        if (! self::applies() || ! Editor::is_editor_read()) {
+        if (! $post instanceof WP_Post || ! self::applies() || ! Editor::is_editor_read() || ! Editor::is_edit_screen()) {
             return $delete;
         }
 
-        return false;
+        // Only checked as a number and cast to an int below.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $opened = $_GET['post'] ?? null;
+
+        if (! is_numeric($opened)) {
+            return $delete;
+        }
+
+        // wp_is_post_autosave() answers the autosave's post ID, never 0, or false.
+        return wp_is_post_autosave($post) === (int) $opened ? false : $delete;
     }
 
     /**

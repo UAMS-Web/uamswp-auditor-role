@@ -22,8 +22,11 @@ final class Editor
 
     /**
      * ACF's AJAX action that draws an ACF block's fields when the block is
-     * selected. ACF checks `edit_post` for the post first, and the handler
-     * only reads (ACF Pro 6.8.10, `pro/blocks.php`, acf_ajax_fetch_block()).
+     * selected. The handler only reads (ACF Pro 6.8.10, `pro/blocks.php`,
+     * acf_ajax_fetch_block()). It checks `edit_post` when it is sent a
+     * numeric post ID, and otherwise `acf/blocks/render_capability`, which
+     * block_render_capability() denies to an Auditor, so the post must be one
+     * that opens.
      */
     public const BLOCK_FETCH = 'acf/ajax/fetch-block';
 
@@ -33,6 +36,18 @@ final class Editor
         add_filter('post_row_actions', [self::class, 'row_actions'], PHP_INT_MAX, 2);
         add_filter('page_row_actions', [self::class, 'row_actions'], PHP_INT_MAX, 2);
         add_filter('uamswp_auditor_role_ajax_actions', [self::class, 'ajax_actions']);
+        add_filter('acf/blocks/render_capability', [self::class, 'block_render_capability'], PHP_INT_MAX);
+    }
+
+    /**
+     * Deny ACF's block fetch an Auditor when it is not sent a numeric post
+     * ID. ACF then checks this capability instead of `edit_post`, and its
+     * default, `edit_theme_options`, is one the role holds. The post editor
+     * always sends a numeric ID.
+     */
+    public static function block_render_capability(mixed $capability): mixed
+    {
+        return Session::is_auditor() ? 'do_not_allow' : $capability;
     }
 
     /**
@@ -64,7 +79,7 @@ final class Editor
      * of the editor, for a post that opens. Every post type's own edit
      * capability resolves through these two. Everywhere else the check is
      * left alone: on a save, a list screen, any other AJAX action and the
-     * front end.
+     * front end. `edit_comment` is denied to an Auditor outright.
      *
      * @return list<string>
      */
@@ -72,7 +87,19 @@ final class Editor
     {
         $caps = is_array($caps) ? array_values(array_filter($caps, is_string(...))) : [];
 
-        if (($cap !== 'edit_post' && $cap !== 'edit_page') || ! is_int($user_id)) {
+        if (! is_int($user_id)) {
+            return $caps;
+        }
+
+        // Core resolves `edit_comment` through `edit_post` on the comment's
+        // post, so the allowance below would let it pass, and with it the REST
+        // API's edit view of comments: commenters' email and IP addresses, and
+        // comments held for moderation. An Auditor never edits a comment.
+        if ($cap === 'edit_comment') {
+            return Role::user_is_auditor(get_userdata($user_id)) ? ['do_not_allow'] : $caps;
+        }
+
+        if ($cap !== 'edit_post' && $cap !== 'edit_page') {
             return $caps;
         }
 
