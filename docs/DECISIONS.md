@@ -398,3 +398,16 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Hiding Settings > Writing (it hides the settings an audit reads to show one field). Turning the post-by-email section off with `enable_post_by_email_configuration` (an audit would no longer see whether post by email is set up).
 
 **Companion.** The wiki page How the guard works.
+
+## 2026-12-03 The shared CI chain is pinned to a commit (area: operations)
+
+**Decision.**
+
+- **`ci.yml` calls `UAMS-Web/uams-ci-workflows` at the commit `v0.20.0` points to** (`29865bd`), with the tag in a comment beside it. The release is the same one; only how it is named changed.
+- **`pr-body-checks.yml` still names its tag.** It is a copy of a template in `UAMS-Web/uams-claude-skills`, and the copy check fails a copy that differs from its template, so the change belongs in that template.
+
+**Why.** `UAMS-Web/uams-ci-workflows` has rulesets on `main` only, none on tags (read 2026-12-03). Anyone who can push there could move `v0.20.0` to other code, and this repository's next CI run would run it with this repository's token. A commit cannot be moved. The shared code-quality skill already allows a release tag or a full commit hash for this pin.
+
+**Rejected.** Leaving the tag and relying on a tag ruleset in `UAMS-Web/uams-ci-workflows` alone (a setting in another repository, which an admin there can still bypass, and which does not exist yet). Moving to a later release in the same change (a version bump is its own change, with its own run to read).
+
+**Companion.** The header of `.github/workflows/ci.yml`.
