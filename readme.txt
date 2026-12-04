@@ -4,7 +4,7 @@ Tags: audit, roles, read-only
 Requires at least: 6.8
 Tested up to: 7.0
 Requires PHP: 8.2
-Stable tag: 0.7.0
+Stable tag: 0.8.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -21,6 +21,9 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 3. Check the files against the release's `.sha256` list. See https://github.com/UAMS-Web/uamswp-auditor-role/wiki/Deploying-the-plugin
 
 == Changelog ==
+
+= 0.8.0 =
+* Changed: the read-only editor is on by default, so a site no longer needs a must-use file to turn it on. On upgrade, every Auditor gets the Edit link and can open a post read-only; nothing can be saved. A site turns it off with `add_filter( 'uamswp_auditor_role_editor', '__return_false' );` in a must-use file. A site that already returns `true` is unchanged.
 
 = 0.7.0 =
 * New: an optional read-only editor, off unless a deployment adds `add_filter( 'uamswp_auditor_role_editor', '__return_true' );`. An Auditor then gets an Edit link on list screens and opens a post in the block or classic editor to read every block and its settings, ACF block fields included. Saving, autosave and every field are locked, a banner says nothing can be saved, and leaving asks nothing. Opening a post writes no edit lock and deletes no autosave. Custom field boxes are hidden except on providers and locations (`uamswp_auditor_role_editor_field_types`), and the post password reads as `[masked]`. Every save is still refused by the guard.

@@ -4,7 +4,7 @@
  * Plugin Name:       UAMS Auditor Role
  * Plugin URI:        https://github.com/UAMS-Web/uamswp-auditor-role
  * Description:       Adds a read-only Auditor role for reviewing a WordPress install without Administrator rights. Deploy as a must-use plugin with the loader stub.
- * Version:           0.7.0
+ * Version:           0.8.0
  * Requires at least: 6.8
  * Requires PHP:      8.2
  * Author:            UAMS Web Services
