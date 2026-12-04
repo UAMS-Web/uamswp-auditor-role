@@ -1,4 +1,4 @@
-Written against v0.6.0.
+Written against v0.7.0.
 
 Every command is under `wp auditor`, run from the WordPress root. On a multisite network a command acts on the main site unless `--url=<site URL>` names another, and the log commands take `--all-sites` to cover the whole network.
 
