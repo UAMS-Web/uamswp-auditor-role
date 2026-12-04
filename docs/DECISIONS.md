@@ -370,3 +370,18 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** A PHP check tested like `check-mutation-run.php` (the release job would need `setup-php`, a third-party action, in a job with `contents: write`). A tag ruleset as the only guard (a repository setting, outside the code; worth adding too).
 
 **Companion.** `README.md`, Cut a release.
+
+## 2026-12-03 A secret-bearing name is read word by word (area: security)
+
+**Decision.**
+
+- **`Secrets::is_secret_name()` matches its pattern against the name's words joined by underscores**, as well as the name as written. A word is a run of letters and digits, and a capital starts a new one, so `api-key`, `stripe.key`, `signingKey` and `APIKey` are secret-bearing as `api_key` is.
+- **The name as written is still read**, so a part the pattern spells as one word matches when a capital splits it (`webHook`, `reCaptcha`). Every name the old check matched still matches.
+- **A word inside another word is still not one.** `monkey`, `keyword` and `Keyboard` hold no word `key`, as before.
+- **The redundant `apikey` alternative is gone**: `api_?key` already matched it.
+
+**Why.** The pattern's whole-word parts (`key`, `sig`, `api_key`, `client_id`, `access_key`, `connection_info`) looked for an underscore. A name written with a hyphen, a dot or camel case (`api-key`, `stripe.key`, `signingKey`, or `api-key=` in a saved query string) did not match. A network option or a key inside one so named went into the network export unmasked, and a site option so named was left off `discover`'s list of secret-looking option names. On a copy of a 33-site network, 19,433 option names and setting keys read the same way except five that now match, among them ShortPixel's site option `wp-short-pixel-verifiedKey`, which holds its API key.
+
+**Rejected.** Matching `key` anywhere in a name (it masks `monkey`, `hockey` and `keyword`, and the export stops being useful). Adding each spelling to the pattern (the next plugin uses another).
+
+**Companion.** None: the wiki already says every secret-bearing value is masked.
