@@ -34,11 +34,11 @@ final class Previews
      * `?p=<id>`, only to a user who passes `edit_post` for it, and every post
      * type's own edit capability resolves through `edit_post` or `edit_page`.
      * Everywhere else this check is left alone: in the admin, over AJAX and
-     * REST, in cron, and on any request that is not a GET or HEAD. The editor
-     * stays closed unless a deployment turns on Editor, which opens it for
-     * reading. XML-RPC sign-in is refused for the role
-     * (RequestGuard::refuse_xmlrpc()), and a WP-CLI run is server access with
-     * the database guard still in place, so neither is checked here.
+     * REST, in cron, and on any request that is not a GET or HEAD. Editor
+     * opens the editor for reading unless a deployment turns it off. XML-RPC
+     * sign-in is refused for the role (RequestGuard::refuse_xmlrpc()), and a
+     * WP-CLI run is server access with the database guard still in place, so
+     * neither is checked here.
      *
      * @return list<string>
      */

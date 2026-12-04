@@ -17,7 +17,7 @@ A deployment changes the role through these filters, from a small must-use file 
 | `uamswp_auditor_role_login_paths` | The request paths of a custom sign-in screen, relative to the host and without a trailing slash, such as `/uams-login`. WPS Hide Login's is found on its own; add another plugin's here. |
 | `uamswp_auditor_role_exempt_login_actions` | The `wp-login.php` actions that are not an Auditor session. An Auditor's request for one runs signed out. |
 | `uamswp_auditor_role_logins` | The multisite logins, after `UAMSWP_AUDITOR_ROLE_LOGINS`. |
-| `uamswp_auditor_role_editor` | Turns on the read-only editor when it returns `true`; see [The read-only editor](#the-read-only-editor). Off by default. |
+| `uamswp_auditor_role_editor` | Turns off the read-only editor when it returns anything but `true`; see [The read-only editor](#the-read-only-editor). On by default. |
 | `uamswp_auditor_role_editor_field_types` | The post types whose custom fields stay shown in the read-only editor. Default: `provider` and `location`. |
 
 A changed capability list rewrites the stored role on each site at that site's next request. `wp auditor refresh-role` (`--network` on a multisite network) rewrites it at once.
@@ -38,13 +38,13 @@ The capability opens the list screen; the guard still refuses every save.
 
 ## The read-only editor
 
-The role cannot open the post editor unless a deployment turns it on:
+The role opens the post editor read-only unless a deployment turns it off:
 
 ```php
-add_filter('uamswp_auditor_role_editor', '__return_true');
+add_filter('uamswp_auditor_role_editor', '__return_false');
 ```
 
-Add it in a must-use file, so it is in place before the request guard reads its AJAX allowlist on `plugins_loaded`; a theme loads too late. On a multisite network the filter applies to every site; to turn it on for one site, return `true` only when `get_current_blog_id()` is that site's ID.
+Add it in a must-use file, so it is in place before the request guard reads its AJAX allowlist on `plugins_loaded`; a theme loads too late. On a multisite network the filter applies to every site; to turn it off for one site, return `false` only when `get_current_blog_id()` is that site's ID. Only a literal `true` keeps it on, so a filter that returns `1` or a string turns it off too.
 
 With it on, an Auditor gets an **Edit** link on the list screens and can open any post whose type has an edit screen and a list screen the role may see, in any status but the trash or an auto-draft:
 

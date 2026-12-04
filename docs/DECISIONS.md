@@ -459,3 +459,17 @@ An independent review of the branch found the comment exposure, the ACF fallback
 **Rejected.** Leaving them and relying on the refusal message (every click is a dead end). Hiding every link in the classic editor's form (it takes ACF's tabs, which are how its fields are read).
 
 **Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-04 The read-only editor is on by default (#160) (area: design)
+
+**Decision.**
+
+- **The read-only editor is on unless a deployment turns it off** with `uamswp_auditor_role_editor`, returning `false`. This amends "An optional read-only editor" (2026-12-04), which made it off by default.
+- **Only a literal `true` keeps it on**, so a filter that returns `1` or a string turns it off, as before.
+- Nothing else about the editor changes: the same posts open, the same screen lock applies, and every save is still refused by `RequestGuard` and `DatabaseGuard`.
+
+**Why.** Every site this plugin is deployed to is run by the same team, and each one was going to add the same one-line file to turn the editor on. Off by default only added that step.
+
+**Rejected.** A checkbox on the Auditor settings screen (a new stored setting to build and maintain, for a choice every site makes the same way). Leaving it off by default (each site keeps needing the file).
+
+**Companion.** #160; the wiki pages Filters, How the guard works and Writes on load.

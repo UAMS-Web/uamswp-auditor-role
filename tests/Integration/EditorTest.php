@@ -89,6 +89,11 @@ final class EditorTest extends IntegrationTestCase
         add_filter('uamswp_auditor_role_editor', '__return_true');
     }
 
+    private function turn_off(): void
+    {
+        add_filter('uamswp_auditor_role_editor', '__return_false');
+    }
+
     /**
      * Start a fresh REST server, as each real request does, so `rest_api_init`
      * fires again and the plugin's REST hooks are in place. The suite shares
@@ -114,6 +119,8 @@ final class EditorTest extends IntegrationTestCase
 
     public function test_with_the_editor_off_no_post_opens(): void
     {
+        $this->turn_off();
+
         foreach ($this->posts as $name => $post) {
             $this->on_edit_screen($post);
 
@@ -202,8 +209,17 @@ final class EditorTest extends IntegrationTestCase
         $this->assertSame('Protected', self::value_at($data, 'title', 'raw'));
     }
 
+    public function test_with_nothing_filtering_it_a_post_opens(): void
+    {
+        $post = $this->posts['a published page'];
+        $this->on_edit_screen($post);
+
+        $this->assertTrue(current_user_can('edit_post', $post));
+    }
+
     public function test_the_preload_is_refused_with_the_editor_off(): void
     {
+        $this->turn_off();
         $post = $this->posts['a password-protected page'];
         $this->on_edit_screen($post);
 
@@ -308,9 +324,11 @@ final class EditorTest extends IntegrationTestCase
 
     public function test_acf_block_fetch_is_allowed_only_while_the_editor_is_on(): void
     {
+        $this->turn_off();
+
         $this->assertNotContains(Editor::BLOCK_FETCH, RequestGuard::ajax_actions());
 
-        $this->turn_on();
+        remove_filter('uamswp_auditor_role_editor', '__return_false');
 
         $this->assertContains(Editor::BLOCK_FETCH, RequestGuard::ajax_actions());
         $this->assertSame('do_not_allow', apply_filters('acf/blocks/render_capability', 'edit_theme_options', 0));
