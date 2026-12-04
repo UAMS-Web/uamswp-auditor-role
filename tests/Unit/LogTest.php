@@ -125,6 +125,73 @@ it('writes one row with every field, cut to its column, past the guard', functio
     expect(DatabaseGuard::filter('INSERT INTO x VALUES (1)'))->toBe('');
 });
 
+it('fits every text value to its column before the insert', function (): void {
+    uamswp_auditor_role_as(true, 'index.php');
+    Functions\when('get_option')->justReturn(Log::SCHEMA);
+    $db = uamswp_auditor_role_g3_db();
+    $db->fitted = ['screen' => 'index.php?page=fitted', 'detail' => 'ajax:'];
+
+    Log::write('refused', 7, 'audit', "ajax:\xFF");
+
+    $row = $db->inserted[0];
+
+    expect(array_map(static fn (array $call): string => $call[1], $db->fit_calls))->toBe(['logged_at', 'user_login', 'event', 'method', 'screen', 'url', 'detail'])
+        ->and(array_unique(array_map(static fn (array $call): string => $call[0], $db->fit_calls)))->toBe(['wp_uamswp_auditor_log'])
+        ->and($db->fit_calls[6][2])->toBe("ajax:\xFF")
+        ->and($row['screen'])->toBe('index.php?page=fitted')
+        ->and($row['detail'])->toBe('ajax:')
+        ->and($row['user_id'])->toBe(7)
+        ->and($row['blog_id'])->toBe(3);
+});
+
+it('keeps a value as cut when its column cannot be read', function (): void {
+    uamswp_auditor_role_as(true, 'index.php');
+    Functions\when('get_option')->justReturn(Log::SCHEMA);
+    $db = uamswp_auditor_role_g3_db();
+    $db->fitted = ['detail' => new WP_Error('db_read_error', 'No column.')];
+
+    Log::write('refused', 7, 'audit', 'kept');
+
+    expect($db->inserted[0]['detail'])->toBe('kept');
+});
+
+it('reports a row the database did not save, naming the event, the user and the error', function (): void {
+    uamswp_auditor_role_as(true, 'index.php');
+    Functions\when('get_option')->justReturn(Log::SCHEMA);
+    uamswp_auditor_role_g3_db()->insert_fails = true;
+    $log = tempnam(sys_get_temp_dir(), 'uamswp-auditor-role-error-log');
+    $saved = ini_set('error_log', (string) $log);
+
+    try {
+        Log::write('view', 7, 'audit');
+    } finally {
+        ini_set('error_log', (string) $saved);
+    }
+
+    $written = (string) file_get_contents((string) $log);
+    unlink((string) $log);
+
+    expect($written)->toContain('UAMS Auditor Role: the activity log did not save a view row for user 7: Processing the value for the following field failed: screen.');
+});
+
+it('reports nothing when the row is saved', function (): void {
+    uamswp_auditor_role_as(true, 'index.php');
+    Functions\when('get_option')->justReturn(Log::SCHEMA);
+    $log = tempnam(sys_get_temp_dir(), 'uamswp-auditor-role-error-log');
+    $saved = ini_set('error_log', (string) $log);
+
+    try {
+        Log::write('view', 7, 'audit');
+    } finally {
+        ini_set('error_log', (string) $saved);
+    }
+
+    $written = (string) file_get_contents((string) $log);
+    unlink((string) $log);
+
+    expect($written)->toBe('');
+});
+
 it('keeps short values whole and leaves method and URL empty outside a request', function (): void {
     uamswp_auditor_role_as(true, 'index.php');
     Functions\when('get_option')->justReturn(Log::SCHEMA);
