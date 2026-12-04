@@ -411,3 +411,15 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Leaving the tag and relying on a tag ruleset in `UAMS-Web/uams-ci-workflows` alone (a setting in another repository, which an admin there can still bypass, and which does not exist yet). Moving to a later release in the same change (a version bump is its own change, with its own run to read).
 
 **Companion.** The header of `.github/workflows/ci.yml`.
+
+## 2026-12-03 The plugin folder is removed before the role (area: operations)
+
+**Decision.**
+
+- **Removing the plugin deletes the folder first, then the role on each site, then the loader stub.** The wiki's Deploying the plugin, Remove the plugin, says so, and says why.
+
+**Why.** `Role::maybe_register()` runs on `init` and creates the role again on any site that lacks it, so the old order (the role first, while the guard is loaded, then the files) did not hold. On a copy of a 33-site network, a role deleted on every site was back on the main site at the next request, holding `manage_options`, and deleting the files then left it with no guard. With the folder gone, nothing creates the role again, and the stub fails closed (`user_has_cap` returns no capability for an Auditor) until it is deleted. The same copy, with every home page requested between steps, showed the role on 33 sites and `manage_options` on 0 after the folder went, the role on 0 sites after `wp role delete`, and the same after the stub went.
+
+**Rejected.** Stopping `maybe_register()` from creating a missing role (a stale role's rewrite, a new site and the login sync all go through it). Keeping the old order and deleting the files right after the role (any request in between, a WP-CLI command included, runs `init` and creates the role again).
+
+**Companion.** The wiki page Deploying the plugin.

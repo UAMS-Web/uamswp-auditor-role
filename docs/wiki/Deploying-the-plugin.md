@@ -51,10 +51,11 @@ The stub fails closed. When the folder is missing, or the server runs PHP older 
 A must-use plugin is never uninstalled from the Plugins screen. To end one auditor's access instead, follow [Offboarding an auditor](Offboarding-an-auditor.md). To remove the plugin:
 
 1. Export the log: **Export as CSV** under **Network Admin > Settings > Auditor** or `wp auditor log export --all-sites --file=auditor-log.csv` on a network, or without `--all-sites` on a single site.
-2. Delete the role on each site, while the guard is still loaded: `wp role delete auditor`, with `--url=` per site on a multisite network. Accounts that held only the role are left with none.
-3. Only then delete the stub and the folder from `mu-plugins/`.
+2. Delete the plugin folder, `mu-plugins/uamswp-auditor-role/`, and leave the stub. The stub now fails closed: Auditor accounts hold no capability, and administrators see a notice until step 4.
+3. Delete the role on each site: `wp role delete auditor`, with `--url=` per site on a multisite network. Accounts that held only the role are left with none.
+4. Delete the stub, `mu-plugins/uamswp-auditor-role-loader.php`.
 
-The order matters. With the files gone and the role still in the database, an Auditor account holds `manage_options` with no guard and no fail-closed stub behind it.
+The order matters, and the folder goes first. While the plugin loads, it creates the role again on the next request to any site that lacks it, so a role deleted with the plugin still in place comes back with the next visit, holding `manage_options`. With the folder gone, nothing creates it again, and the stub keeps Auditor accounts at no capability until the role is gone. Deleting the stub before the role leaves an Auditor account with `manage_options` and nothing behind it.
 
 ## Next
 
