@@ -385,3 +385,16 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Matching `key` anywhere in a name (it masks `monkey`, `hockey` and `keyword`, and the export stops being useful). Adding each spelling to the pattern (the next plugin uses another).
 
 **Companion.** None: the wiki already says every secret-bearing value is masked.
+
+## 2026-12-03 The post-by-email password reads masked for an Auditor (area: security)
+
+**Decision.**
+
+- **`mailserver_pass` reads as `[masked]` in an Auditor session** (`PostByEmail`, on `option_mailserver_pass` at `PHP_INT_MAX`). An empty or unsaved password stays as it is.
+- **Settings > Writing stays visible.** Its other settings (the default category, the post format, the update services) are what an audit reads there.
+
+**Why.** Settings > Writing prints the stored mailbox password into a `data-pw` attribute for its show-password button, so an Auditor read it in the page source or by pressing the button. Masked where the option is read, it is masked on that screen and wherever a plugin shows it. A save cannot write the mask back: the guard refuses an Auditor's writes.
+
+**Rejected.** Hiding Settings > Writing (it hides the settings an audit reads to show one field). Turning the post-by-email section off with `enable_post_by_email_configuration` (an audit would no longer see whether post by email is set up).
+
+**Companion.** The wiki page How the guard works.
