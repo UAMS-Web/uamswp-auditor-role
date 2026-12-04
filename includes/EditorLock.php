@@ -29,8 +29,9 @@ final class EditorLock
 
     /**
      * Stops every other `beforeunload` listener, so leaving the editor after
-     * typing asks nothing. Registered in the capture phase, ahead of the
-     * editor's own listener.
+     * typing asks nothing. Printed in the head before any script loads:
+     * listeners on the window run in the order they were added, and jQuery
+     * adds its own as soon as a script binds one.
      */
     public const UNLOAD_SCRIPT = <<<'JS'
 window.addEventListener('beforeunload', function (event) {
@@ -53,9 +54,11 @@ wp.domReady(function () {
 JS;
 
     /**
-     * Disables every field of the classic editor's form, takes out its
-     * publishing actions, and shows the banner. `%s` is the banner text,
-     * JSON-encoded.
+     * Disables every field of the classic editor's form, makes each visual
+     * editor read-only, takes out the publishing actions, and shows the
+     * banner. Fields and editors that scripts add later (ACF builds many once
+     * the page loads) are caught on load, and editors added after that as
+     * they start. `%s` is the banner text, JSON-encoded.
      */
     public const CLASSIC_SCRIPT = <<<'JS'
 (function () {
@@ -63,11 +66,27 @@ JS;
     if (!form) {
         return;
     }
-    form.querySelectorAll('input, textarea, select, button').forEach(function (field) {
-        if (field.type !== 'hidden') {
-            field.disabled = true;
+    var lock = function () {
+        form.querySelectorAll('input, textarea, select, button').forEach(function (field) {
+            if (field.type !== 'hidden') {
+                field.disabled = true;
+            }
+        });
+        if (window.tinymce) {
+            window.tinymce.editors.forEach(function (editor) {
+                if (editor.initialized) {
+                    editor.setMode('readonly');
+                }
+            });
         }
-    });
+    };
+    if (window.tinymce) {
+        window.tinymce.on('AddEditor', function (event) {
+            event.editor.on('init', function () {
+                event.editor.setMode('readonly');
+            });
+        });
+    }
     var actions = document.getElementById('major-publishing-actions');
     if (actions) {
         actions.remove();
@@ -79,11 +98,17 @@ JS;
     text.textContent = %s;
     banner.appendChild(text);
     form.parentNode.insertBefore(banner, form);
+    lock();
+    window.addEventListener('load', function () {
+        lock();
+        window.setTimeout(lock, 1000);
+    });
 })();
 JS;
 
     public static function boot(): void
     {
+        add_action('admin_print_scripts-post.php', [self::class, 'print_unload_script'], 0);
         add_action('enqueue_block_editor_assets', [self::class, 'add_block_script']);
         add_action('admin_footer-post.php', [self::class, 'print_classic_script']);
         add_filter('block_editor_settings_all', [self::class, 'lock_blocks'], PHP_INT_MAX);
@@ -123,7 +148,20 @@ JS;
     }
 
     /**
-     * Add the unload stopper and the lock to the block editor.
+     * Print the unload stopper in the head of the edit screen, block or
+     * classic, before any script.
+     */
+    public static function print_unload_script(): void
+    {
+        if (! self::applies()) {
+            return;
+        }
+
+        wp_print_inline_script_tag(self::UNLOAD_SCRIPT);
+    }
+
+    /**
+     * Add the save lock and the banner to the block editor.
      */
     public static function add_block_script(): void
     {
@@ -131,12 +169,12 @@ JS;
             return;
         }
 
-        wp_add_inline_script('wp-edit-post', self::UNLOAD_SCRIPT."\n".sprintf(self::BLOCK_SCRIPT, self::banner_json()));
+        wp_add_inline_script('wp-edit-post', sprintf(self::BLOCK_SCRIPT, self::banner_json()));
     }
 
     /**
-     * Print the unload stopper and the field lock on the classic editor. The
-     * block editor's screen is the same `post.php`, so it is skipped there.
+     * Print the field lock on the classic editor. The block editor's screen
+     * is the same `post.php`, so it is skipped there.
      */
     public static function print_classic_script(): void
     {
@@ -150,7 +188,7 @@ JS;
             return;
         }
 
-        wp_print_inline_script_tag(self::UNLOAD_SCRIPT."\n".sprintf(self::CLASSIC_SCRIPT, self::banner_json()));
+        wp_print_inline_script_tag(sprintf(self::CLASSIC_SCRIPT, self::banner_json()));
     }
 
     /**

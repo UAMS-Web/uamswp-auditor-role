@@ -67,6 +67,7 @@ afterEach(function (): void {
 });
 
 it('hooks each part of the lock', function (): void {
+    Actions\expectAdded('admin_print_scripts-post.php')->once()->with([EditorLock::class, 'print_unload_script'], 0);
     Actions\expectAdded('enqueue_block_editor_assets')->once()->with([EditorLock::class, 'add_block_script']);
     Actions\expectAdded('admin_footer-post.php')->once()->with([EditorLock::class, 'print_classic_script']);
     Filters\expectAdded('block_editor_settings_all')->once()->with([EditorLock::class, 'lock_blocks'], PHP_INT_MAX);
@@ -90,9 +91,26 @@ it('applies to an Auditor with the editor on, and to nobody else', function (boo
     'another role, editor on' => [false, true, false],
 ]);
 
-it('adds the unload stopper, the save lock and the banner to the block editor', function (): void {
+it('prints the unload stopper on the edit screen for an Auditor', function (): void {
     uamswp_auditor_role_g9_setup();
-    Functions\expect('wp_add_inline_script')->once()->with('wp-edit-post', EditorLock::UNLOAD_SCRIPT."\n".sprintf(EditorLock::BLOCK_SCRIPT, '"Read-only audit mode. Nothing here can be saved."'));
+    Functions\expect('wp_print_inline_script_tag')->once()->with(EditorLock::UNLOAD_SCRIPT);
+
+    EditorLock::print_unload_script();
+});
+
+it('prints no unload stopper where the lock does not apply', function (bool $auditor, mixed $enabled): void {
+    uamswp_auditor_role_g9_setup($auditor, $enabled);
+    Functions\expect('wp_print_inline_script_tag')->never();
+
+    EditorLock::print_unload_script();
+})->with([
+    'another role' => [false, true],
+    'the editor off' => [true, false],
+]);
+
+it('adds the save lock and the banner to the block editor', function (): void {
+    uamswp_auditor_role_g9_setup();
+    Functions\expect('wp_add_inline_script')->once()->with('wp-edit-post', sprintf(EditorLock::BLOCK_SCRIPT, '"Read-only audit mode. Nothing here can be saved."'));
 
     EditorLock::add_block_script();
 });
@@ -117,10 +135,19 @@ it('locks the saving and autosave in the block editor script', function (): void
         ->and(EditorLock::LOCK)->toBe('uamswp-auditor-role');
 });
 
-it('prints the unload stopper and the field lock on the classic editor', function (): void {
+it('locks fields and visual editors in the classic editor script', function (): void {
+    expect(EditorLock::CLASSIC_SCRIPT)->toContain('field.disabled = true;')
+        ->toContain("editor.setMode('readonly');")
+        ->toContain("event.editor.setMode('readonly');")
+        ->toContain("window.tinymce.on('AddEditor'")
+        ->toContain("document.getElementById('major-publishing-actions')")
+        ->toContain("window.addEventListener('load'");
+});
+
+it('prints the field lock on the classic editor', function (): void {
     uamswp_auditor_role_g9_setup();
     uamswp_auditor_role_g9_screen(false);
-    Functions\expect('wp_print_inline_script_tag')->once()->with(EditorLock::UNLOAD_SCRIPT."\n".sprintf(EditorLock::CLASSIC_SCRIPT, '"Read-only audit mode. Nothing here can be saved."'));
+    Functions\expect('wp_print_inline_script_tag')->once()->with(sprintf(EditorLock::CLASSIC_SCRIPT, '"Read-only audit mode. Nothing here can be saved."'));
 
     EditorLock::print_classic_script();
 });
