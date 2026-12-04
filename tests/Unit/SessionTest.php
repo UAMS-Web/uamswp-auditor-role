@@ -38,7 +38,7 @@ beforeEach(function (): void {
 });
 
 it('lists exactly the exempt sign-in actions', function (): void {
-    expect(Session::exempt_login_actions())->toBe(['login', 'lostpassword', 'retrievepassword', 'rp', 'resetpass', 'postpass', 'switch_to_olduser']);
+    expect(Session::exempt_login_actions())->toBe(['login', 'lostpassword', 'retrievepassword', 'rp', 'resetpass', 'postpass']);
 });
 
 it('follows the current user once WordPress has set it', function (): void {
@@ -158,6 +158,104 @@ it('names the current user once WordPress has set it, and the cookie before', fu
     expect(Session::user_id())->toBe(9);
 });
 
+/*
+ * A custom sign-in path: WPS Hide Login's, or a deployment's.
+ */
+
+/**
+ * The WordPress functions a custom sign-in path reaches.
+ */
+function uamswp_auditor_role_g7_login_path(): void
+{
+    Functions\when('wp_unslash')->returnArg();
+    Functions\when('wp_parse_url')->alias('parse_url');
+    Functions\when('untrailingslashit')->alias(static fn (string $value): string => rtrim($value, '/\\'));
+}
+
+it('names a request for a custom sign-in path wp-login.php, before WPS Hide Login does', function (string $uri): void {
+    uamswp_auditor_role_g7_login_path();
+    Filters\expectApplied('uamswp_auditor_role_login_paths')->andReturn(['/uams-login']);
+    $GLOBALS['pagenow'] = 'index.php';
+    $_SERVER['REQUEST_URI'] = $uri;
+
+    expect(Session::is_custom_login())->toBeTrue()
+        ->and(Session::script())->toBe('wp-login.php');
+})->with([
+    'with a trailing slash' => ['/uams-login/'],
+    'without one' => ['/uams-login'],
+    'with an action' => ['/uams-login/?action=resetpass'],
+    'encoded' => ['/uams%2Dlogin/'],
+]);
+
+it('leaves any other request to $pagenow', function (mixed $uri): void {
+    uamswp_auditor_role_g7_login_path();
+    Filters\expectApplied('uamswp_auditor_role_login_paths')->andReturn(['/uams-login']);
+    $GLOBALS['pagenow'] = 'index.php';
+    unset($_SERVER['REQUEST_URI']);
+
+    if ($uri !== null) {
+        $_SERVER['REQUEST_URI'] = $uri;
+    }
+
+    expect(Session::is_custom_login())->toBeFalse()
+        ->and(Session::script())->toBe('index.php');
+})->with([
+    'another page' => ['/uams-login-help/'],
+    'a page under it' => ['/uams-login/x'],
+    'the query only' => ['/?uams-login'],
+    'no request URI' => [null],
+    'a URI with no path' => ['?a=1'],
+]);
+
+it('checks no request URI when there is no custom sign-in path', function (): void {
+    Functions\expect('wp_parse_url')->never();
+    $_SERVER['REQUEST_URI'] = '/login/';
+
+    expect(Session::login_paths())->toBe([])
+        ->and(Session::is_custom_login())->toBeFalse();
+});
+
+it('takes the custom sign-in paths from the filter, keeping only text, and holds them once every plugin has loaded', function (): void {
+    Functions\when('did_action')->justReturn(1);
+    Filters\expectApplied('uamswp_auditor_role_login_paths')->once()->with([])->andReturn([5, '/a', null]);
+
+    expect(Session::login_paths())->toBe(['/a'])
+        ->and(Session::login_paths())->toBe(['/a']);
+});
+
+it('reads the custom sign-in paths afresh before every plugin has loaded, and keeps none when the filter returns no list', function (): void {
+    Functions\when('did_action')->justReturn(0);
+    Filters\expectApplied('uamswp_auditor_role_login_paths')->twice()->andReturn('/a');
+
+    expect(Session::login_paths())->toBe([])
+        ->and(Session::login_paths())->toBe([]);
+});
+
+it('reads WPS Hide Login\'s path as that plugin does', function (mixed $site, bool $multisite, mixed $network_plugins, mixed $network_slug, string $path): void {
+    Functions\when('get_option')->justReturn($site);
+    Functions\when('is_multisite')->justReturn($multisite);
+    Functions\when('get_site_option')->alias(static fn (string $name, mixed $default = false): mixed => $name === 'active_sitewide_plugins' ? $network_plugins : ($network_slug ?? $default));
+    Functions\when('home_url')->alias(static fn (string $slug, string $scheme): string => $scheme === 'relative' ? '/sub/'.$slug.'/' : 'https://x.test/sub/'.$slug);
+    Functions\when('untrailingslashit')->alias(static fn (string $value): string => rtrim($value, '/\\'));
+
+    expect(Session::wps_hide_login_paths('wps-hide-login/wps-hide-login.php'))->toBe([$path]);
+})->with([
+    'the site\'s own slug' => ['uams-login', true, ['wps-hide-login/wps-hide-login.php' => 1], 'net-login', '/sub/uams-login'],
+    'the network\'s, when active across it' => ['', true, ['wps-hide-login/wps-hide-login.php' => 1], 'net-login', '/sub/net-login'],
+    'the network default, when active across it' => [false, true, ['wps-hide-login/wps-hide-login.php' => 1], null, '/sub/login'],
+    'login, when active on the site only' => ['', true, ['other/other.php' => 1], 'net-login', '/sub/login'],
+    'login, when no plugin is network active' => ['', true, false, 'net-login', '/sub/login'],
+    'login, on a single site' => [false, false, ['wps-hide-login/wps-hide-login.php' => 1], 'net-login', '/sub/login'],
+    'login, when both slugs are empty' => ['', true, ['wps-hide-login/wps-hide-login.php' => 1], '', '/sub/login'],
+    'login, when the network slug is not text' => ['', true, ['wps-hide-login/wps-hide-login.php' => 1], ['x'], '/sub/login'],
+]);
+
+it('reads no WPS Hide Login path while the plugin is not loaded', function (mixed $basename): void {
+    Functions\expect('get_option')->never();
+
+    expect(Session::wps_hide_login_paths($basename))->toBe([]);
+})->with(['not loaded' => [null], 'not a name' => [5]]);
+
 it('names the script from $pagenow, or from SCRIPT_NAME when $pagenow is unset or empty', function (mixed $pagenow, ?string $script_name, string $script): void {
     $GLOBALS['pagenow'] = $pagenow;
 
@@ -191,7 +289,7 @@ it('exempts sign-in and password-reset actions on wp-login.php', function (mixed
     'rp' => ['rp', true],
     'resetpass' => ['resetpass', true],
     'postpass' => ['postpass', true],
-    'switch back' => ['switch_to_olduser', true],
+    'switch back' => ['switch_to_olduser', false],
     'logout' => ['logout', false],
     'confirm_admin_email' => ['confirm_admin_email', false],
     'register' => ['register', false],

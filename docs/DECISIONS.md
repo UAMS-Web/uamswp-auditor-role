@@ -58,7 +58,7 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 - **Fail closed.** The loader stub and the PHP floor guard strip every capability from an Auditor account when the plugin is not loaded, because the role persists in the database with `manage_options`.
 - **Plugins screen on multisite follows core.** Where the network has not enabled the Plugins menu for site administrators, the role cannot open it either; `wp auditor discover` and `wp auditor network-export` carry the plugin list. *Superseded on 2026-11-10: see "The Plugins screen past the network setting".*
 - **Dashboard widgets that write or summarize a hidden screen are removed** for the role (Quick Draft, WP Mail SMTP reports), through a filterable list.
-- **`wp-login.php` sign-in, password reset and a User Switching switch-back are not an Auditor session**, so a reset by email works and an administrator testing the role can switch back.
+- **`wp-login.php` sign-in, password reset and a User Switching switch-back are not an Auditor session**, so a reset by email works and an administrator testing the role can switch back. *Amended on 2026-12-03: see "An Auditor on a sign-in action runs signed out".*
 
 **Why.** Each one either closes a gap the issue text left open or follows from testing the role against the uamshealth.com plugin set on a local multisite.
 
@@ -260,6 +260,90 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Adding each plugin's node ID to the removal list (it missed an item installed only on the server). Keeping every child of the site menu (a plugin's action can sit there).
 
 **Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 REST reads outside core's namespaces are refused (area: security)
+
+**Decision.**
+
+- **An Auditor's REST read is refused unless its route is in an allowed namespace**: the API's index, `wp/v2`, `oembed/1.0`, `wp-block-editor/v1` and `wp-site-health/v1`. Every plugin's namespace is refused, as every plugin's AJAX action already is.
+- **`/wp-site-health/v1/directory-sizes` is refused inside its allowed namespace**, because only the hidden Site Health Info tab reads it.
+- **The check runs on `rest_dispatch_request` at `PHP_INT_MAX`** and reads the route WordPress matched, not the path as sent: core matches a path to a route without regard to case, so `/Ninja-Forms-Submissions/...` reaches the same route.
+- **A refused read is logged as `rest-hidden:<path>` only when the API is serving the request.** The block editor preloads routes while a screen loads, and that page view is not a refusal.
+- **`uamswp_auditor_role_rest_namespaces`** lets a deployment add a namespace.
+- **Allowed REST reads are still not logged**, as before, so the block editor's many reads per screen do not fill the log.
+
+**Why.** Before this, the request layer refused only REST writes. A plugin's read route gated on `manage_options`, which the role holds, returned what the plugin's hidden screen shows: Ninja Forms' `GET /wp-json/ninja-forms-submissions/submissions/get` returned form submissions, with no row in the log.
+
+**Rejected.** A denylist of known plugin routes (it misses the next plugin, the reason the AJAX list is an allowlist). Checking the path as sent (bypassed by changing its case). `wp-abilities/v1` in the allowed list (its `run` route executes an ability on a GET, and `core/get-environment-info` reports what the hidden Info tab shows).
+
+**Companion.** The wiki pages How the guard works and Filters.
+
+## 2026-12-03 An Auditor on a sign-in action runs signed out (area: security)
+
+**Decision.**
+
+- **An Auditor's request for an exempt `wp-login.php` action runs signed out**: sign-in (the default action), the password-reset actions and a post password. `RequestGuard::sign_out_exempt_login()` on `determine_current_user` at `PHP_INT_MAX` answers no user for an Auditor there, so every plugin that loads on the request sees a visitor.
+- **A User Switching switch back is no longer exempt.** It checks a nonce made for the auditor, so it must run signed in, and its only write is the session token, which passes the guard through `SessionTokens`. It now runs under the guard and the log.
+- **The exemption still turns off the guard and the log** for those actions, so a reset by email writes the new password and the sign-in writes its session.
+
+**Why.** An exempt action turned off the request guard, the database guard and the log for the whole request, while the auditor's cookie still made the auditor the current user before `init`. Every plugin's `init` and `wp_loaded` handler then ran as the auditor, with `manage_options` and no guard: a GET or POST to `wp-login.php`, with no action or `action=postpass`, could carry any plugin's own action and its nonce and leave no row in the log. Core's sign-in, reset and post-password code reads the cookie or the password itself, never the current user, so signing the request out changes none of them.
+
+**Rejected.** Keeping the guard on for exempt actions (a reset by email from a browser still signed in would report success while the database refused the new password). Narrowing the list to the reset actions (any exempt action opened the same window).
+
+## 2026-12-03 A custom sign-in path is wp-login.php from the start of the request (area: security)
+
+**Decision.**
+
+- **`Session::script()` names a request for a custom sign-in path `wp-login.php`**, before any plugin does, so the request guard, the exempt sign-in actions and the log treat it as the sign-in screen.
+- **WPS Hide Login's path is found as that plugin finds it**: the site's `whl_page`, else the network's when the plugin is active across the network, else `login`, under the site's home path. None while the plugin is not loaded.
+- **`uamswp_auditor_role_login_paths`** adds another plugin's path. The list is held once every plugin has loaded.
+
+**Why.** WPS Hide Login sets `$pagenow` to `wp-login.php` on `plugins_loaded` at 9999, after the request guard checks the request on `plugins_loaded` at `PHP_INT_MIN`. The guard read `/uams-login/` as `index.php` and refused a POST from a browser still signed in as an Auditor (a password reset, a post password, a sign-in over a live session) as `method:POST`, and logged it under `index.php` (#144).
+
+**Rejected.** Checking later than `plugins_loaded` (a regular plugin's own `plugins_loaded` handler would run first). Reading WPS Hide Login's query-string form for a site without pretty permalinks (UAMS sites have them; the filter covers it).
+
+**Companion.** The wiki page Filters.
+
+## 2026-12-03 No cron run from an Auditor session (area: security)
+
+**Decision.**
+
+- **An Auditor's request to `wp-cron.php` is refused** (`cron`), whatever its method. A real cron request, from WordPress's own loopback or a server's scheduler, carries no auth cookie and is unaffected.
+- **An Auditor's request starts no cron run.** `RequestGuard::keep_cron_out()` removes core's `wp_cron` from `init` for the request, which also keeps `ALTERNATE_WP_CRON` from running the due jobs inside it. Another visitor's request starts the run instead.
+
+**Why.** A cron run in an Auditor session runs each due job as the auditor, with `manage_options`. The guard refuses the job's lock, its reschedule and its unschedule, so the job stays due, and `wp-cron.php` runs it again on every request: a job's mail, webhooks and remote calls repeated on demand, and each run stopped partway.
+
+**Rejected.** Letting cron run with the guard on (the refused writes are what make the job repeat).
+
+**Companion.** The wiki page How the guard works.
+
+## 2026-12-03 A log row is fitted to its columns, and a failed save is reported (area: security)
+
+**Decision.**
+
+- **Every text value in a log row goes through wpdb's `strip_invalid_text_for_column()` before the insert**, after the existing byte cuts. It drops what the column cannot store and trims to the column, which is the check the insert itself runs.
+- **An insert that still fails writes one line to the PHP error log**, naming the event, the user ID and the database's error. No fallback row is written: by then the table itself is the problem.
+- **A row's values are worked out before the database guard's bypass opens**, so no other plugin's filter runs while it is open.
+
+**Why.** wpdb refuses a whole row, quietly, when one value holds a character its column cannot store. The page name, the URL and a refused action come from the auditor, so `?page=` with a long run of accented letters (cut mid-character at 191 bytes), `admin-ajax.php?action=%FF`, or a raw high byte in the URL kept a page view or a refused attempt out of the log, and nothing said so.
+
+**Rejected.** Cutting by characters with `mb_substr()` alone (a byte that is not UTF-8 still fails the row). A fallback row on failure (it would meet the same table problem).
+
+**Companion.** The wiki page Troubleshooting.
+
+## 2026-12-03 An end date that cannot be read has passed (area: security)
+
+**Decision.**
+
+- **An account whose end date is set but is not a `Y-m-d` date on the calendar is expired** (`Account::has_unreadable_end_date()`): a sign-in is refused and a live session ended, as for a date that has passed. The log row names it `end date unreadable`.
+- **The end date field on the account's profile says the stored date cannot be read**, so an administrator sees why the account is refused and can set a date or clear it.
+- **An empty value is still no end date.**
+
+**Why.** `wp user meta update` takes any text, and the offboarding guide sets the end date that way. A date in another format (`12/31/2026`) was read as no end date, so an account someone meant to close stayed open with nothing to show it, and the profile field showed it as empty.
+
+**Rejected.** Reading other date formats (each one guessed is a format someone else reads differently).
+
+**Companion.** The wiki page Offboarding an auditor.
 
 ## 2026-12-03 The end date applies only to an account that holds the Auditor role (area: role)
 

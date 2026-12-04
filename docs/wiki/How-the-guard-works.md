@@ -6,12 +6,12 @@ The role holds `manage_options` so that settings screens open, which means capab
 
 | Layer | Where | What it refuses |
 | --- | --- | --- |
-| Requests | `RequestGuard` | Every non-read request (POST, PUT, PATCH, DELETE), anywhere on the site, including the REST API after a `_method` override; `admin-post.php`; `options.php`; XML-RPC sign-in; admin GETs carrying an acting `action` or a nonce outside a list table's filter form; screens that write on load (`post-new.php`, `update.php`); the network admin. |
-| AJAX | `RequestGuard` | Every `admin-ajax.php` action not on a short list verified read-only in core. |
+| Requests | `RequestGuard` | Every non-read request (POST, PUT, PATCH, DELETE), anywhere on the site, including the REST API after a `_method` override; `admin-post.php`; `options.php`; XML-RPC sign-in; `wp-cron.php`, and a cron run started from an Auditor's own request; admin GETs carrying an acting `action` or a nonce outside a list table's filter form; screens that write on load (`post-new.php`, `update.php`); the network admin. |
+| AJAX and REST reads | `RequestGuard` | Every `admin-ajax.php` action not on a short list verified read-only in core. Every REST read outside core's namespaces (`wp/v2`, `oembed/1.0`, `wp-block-editor/v1`, `wp-site-health/v1` and the API's index), so a plugin's read route cannot return what its hidden screen shows, and Site Health's directory sizes, which only the hidden Info tab reads. The route WordPress matched decides, not the path as sent. |
 | Capabilities | `MetaCaps` | Every never-granted capability and every acting meta capability (`activate_plugin`, `delete_post`, `create_app_password`, ...), mapped to `do_not_allow`. |
 | Database | `DatabaseGuard` | Every statement that is not a read, through the `query` filter, during an Auditor session. The plugin's own writes (its log, the session token, adding a configured login) pass through `DatabaseGuard::bypass()`. |
 
-A refused request answers `403`. A screen shows *This account is in read-only audit mode.*; an AJAX or REST request gets the same message with the error code `uamswp_auditor_role_read_only`.
+A refused request answers `403`. A screen shows *This account is in read-only audit mode.*; an AJAX or REST request gets the same message with the error code `uamswp_auditor_role_read_only`. A refused REST read gets the hidden-screen message below with the error code `uamswp_auditor_role_hidden`.
 
 ## Hidden screens
 

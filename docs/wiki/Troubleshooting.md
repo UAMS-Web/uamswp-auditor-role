@@ -45,6 +45,14 @@ The full text is *This screen is hidden from Auditor accounts because it can sho
 
 **Fix:** a refused cache write is harmless and can stay refused. A write the deployment decides is safe can be allowed with `uamswp_auditor_role_allow_query`, matched as narrowly as possible ([Filters](Filters.md#allowing-a-refused-write)), and recorded in [Writes on load](Writes-on-load.md).
 
+## The PHP error log says the activity log did not save a row
+
+The line names the event, the user ID and the database's error: `UAMS Auditor Role: the activity log did not save a view row for user 12: ...`.
+
+**Cause:** the table, not the request. Text an auditor sends (a page name, a URL, a refused action) is trimmed to what its column can hold before the save, so a refused row means the table is missing, its columns differ from the plugin's, or the database refused the write.
+
+**Fix:** check the table with `wp db query "DESCRIBE <prefix>uamswp_auditor_log"`. Deleting the `uamswp_auditor_role_log_schema` option makes the next request create or upgrade it.
+
 ## An export for one auditor holds every auditor's rows
 
 **Cause:** the command was given `--user=<login>`. WP-CLI reads `--user` as its own global option, the user the command runs as, so it never reaches the command. Before v0.2.1 the command named the option `--user`.
