@@ -7,6 +7,12 @@ name: CI
 # only, runs the Unit suite as `composer test:unit`, and leaves the chain's mutation jobs
 # off. The chain's own header lists every input and its default.
 #
+# The call names the release's commit, with the tag in a comment, not the tag itself.
+# A tag can be moved to other code by anyone who can push to `UAMS-Web/uams-ci-workflows`
+# unless a tag ruleset there stops it, and every caller would run that code on its next run;
+# a commit cannot be moved. To move the pin, read the commit a tag points to
+# (`git ls-remote <repository> 'refs/tags/vX.Y.Z^{}'`) and change both.
+#
 # Three jobs stay here as plain jobs beside the call, because the chain does not cover them:
 # `integration` (a MySQL service and a WordPress download), `mutate` (this plugin's own
 # changed-files selection and run check, docs/DECISIONS.md) and `walk` (the screen walk).
@@ -47,7 +53,7 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.20.0
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@29865bddda4c1e5ad6ba59138a9e5dde6593cedd # v0.20.0
     with:
       linux-only: true
       mutate: false
