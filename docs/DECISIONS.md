@@ -451,6 +451,7 @@ An independent review of the branch found the comment exposure, the ACF fallback
 **Decision.**
 
 - **Each screen's "Add New" button and every menu entry for a script the request guard always refuses are hidden from an Auditor**: "Add Page", "Add New Location", "Add Media File" and the like (`RequestGuard::blocked_scripts()`).
+- **In the read-only block editor, the "+" button that opens the block inserter is hidden.** The block list is locked, so it could add nothing.
 - **In the read-only classic editor, the links that act like buttons are hidden**: Preview Changes, the Publish box's inline Edit links, the permalink Edit button, ACF's add and remove buttons for rows and layouts, and a taxonomy's "+ Add New". A link cannot be disabled the way a field is. ACF's tabs and the Browse revisions link stay, since they only read.
 
 **Why.** Each one either opened a refused screen or changed only the page in the browser, which reads as a broken site rather than a read-only one. Seen on a local copy of uamshealth.com while testing the read-only editor (#154).

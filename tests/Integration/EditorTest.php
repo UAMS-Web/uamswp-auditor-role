@@ -359,6 +359,8 @@ final class EditorTest extends IntegrationTestCase
         EditorLock::add_block_script();
         $after = wp_scripts()->get_data('wp-edit-post', 'after');
         $this->assertStringContainsString('lockPostSaving', implode("\n", array_filter(is_array($after) ? $after : [], is_string(...))));
+        $style = wp_styles()->get_data('wp-edit-post', 'after');
+        $this->assertStringContainsString('inserter-toggle{display:none!important}', implode("\n", array_filter(is_array($style) ? $style : [], is_string(...))), 'the + button is hidden');
 
         set_current_screen('location');
         ob_start();

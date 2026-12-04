@@ -55,6 +55,14 @@ wp.domReady(function () {
 JS;
 
     /**
+     * Hides the block editor's "+" button, which opens the block inserter.
+     * The block list is locked, so it could add nothing, and an open inserter
+     * reads as an editor that can. `!important`, since the button's own
+     * component styles set its display with a more specific selector.
+     */
+    public const BLOCK_STYLE = '.editor-document-tools__inserter-toggle{display:none!important}';
+
+    /**
      * Disables every field of the classic editor's form, hides the links
      * that act like buttons, makes each visual editor read-only, takes out
      * the publishing actions, and shows the banner. Fields and editors that
@@ -196,7 +204,8 @@ JS;
     }
 
     /**
-     * Add the save lock and the banner to the block editor.
+     * Add the save lock and the banner to the block editor, and hide its "+"
+     * button.
      */
     public static function add_block_script(): void
     {
@@ -205,6 +214,7 @@ JS;
         }
 
         wp_add_inline_script('wp-edit-post', sprintf(self::BLOCK_SCRIPT, self::js_string(self::banner())));
+        wp_add_inline_style('wp-edit-post', self::BLOCK_STYLE);
     }
 
     /**

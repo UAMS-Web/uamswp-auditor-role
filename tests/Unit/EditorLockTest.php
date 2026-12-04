@@ -117,6 +117,7 @@ it('prints no unload stopper where the lock does not apply', function (bool $aud
 it('adds the save lock and the banner to the block editor', function (): void {
     uamswp_auditor_role_g9_setup();
     Functions\expect('wp_add_inline_script')->once()->with('wp-edit-post', sprintf(EditorLock::BLOCK_SCRIPT, '"Read-only audit mode. Nothing here can be saved."'));
+    Functions\expect('wp_add_inline_style')->once()->with('wp-edit-post', '.editor-document-tools__inserter-toggle{display:none!important}');
 
     EditorLock::add_block_script();
 });
@@ -124,6 +125,7 @@ it('adds the save lock and the banner to the block editor', function (): void {
 it('adds nothing to the block editor where the lock does not apply', function (bool $auditor, mixed $enabled): void {
     uamswp_auditor_role_g9_setup($auditor, $enabled);
     Functions\expect('wp_add_inline_script')->never();
+    Functions\expect('wp_add_inline_style')->never();
 
     EditorLock::add_block_script();
 })->with([
