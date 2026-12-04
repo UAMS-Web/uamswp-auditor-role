@@ -30,10 +30,11 @@ function uamswp_auditor_role_g8_request(string $method = 'GET', bool $admin = tr
 {
     $_SERVER['REQUEST_METHOD'] = $method;
     $GLOBALS['pagenow'] = $script;
-    unset($_GET['action']);
+    unset($_GET['action'], $_REQUEST['action']);
 
     if ($action !== null) {
         $_GET['action'] = $action;
+        $_REQUEST['action'] = $action;
     }
 
     Functions\when('is_admin')->justReturn($admin);
@@ -69,17 +70,18 @@ function uamswp_auditor_role_g8_link(): void
 
 beforeEach(function (): void {
     uamswp_auditor_role_reset();
-    unset($_SERVER['REQUEST_METHOD'], $_GET['action']);
+    unset($_SERVER['REQUEST_METHOD'], $_GET['action'], $_REQUEST['action']);
 });
 
 afterEach(function (): void {
-    unset($_SERVER['REQUEST_METHOD'], $_GET['action']);
+    unset($_SERVER['REQUEST_METHOD'], $_GET['action'], $_REQUEST['action']);
 });
 
 it('hooks the capability map before MetaCaps and the row actions last', function (): void {
     Filters\expectAdded('map_meta_cap')->once()->with([Editor::class, 'map'], PHP_INT_MAX - 1, 4);
     Filters\expectAdded('post_row_actions')->once()->with([Editor::class, 'row_actions'], PHP_INT_MAX, 2);
     Filters\expectAdded('page_row_actions')->once()->with([Editor::class, 'row_actions'], PHP_INT_MAX, 2);
+    Filters\expectAdded('uamswp_auditor_role_ajax_actions')->once()->with([Editor::class, 'ajax_actions']);
 
     Editor::boot();
 });
@@ -115,6 +117,40 @@ it('answers read for an Auditor reading the editor', function (string $cap, stri
     'a REST read' => ['edit_post', 'GET', false, true, 'index.php'],
 ]);
 
+it('answers read for ACF\'s block fetch, whatever its method', function (string $method): void {
+    uamswp_auditor_role_as(true);
+    uamswp_auditor_role_g8_enabled();
+    uamswp_auditor_role_g8_request($method, true, true, false, 'admin-ajax.php', Editor::BLOCK_FETCH);
+    uamswp_auditor_role_g8_post();
+
+    expect(Editor::map(['edit_others_pages'], 'edit_post', 7, [12]))->toBe(['read'])
+        ->and(Editor::is_block_fetch())->toBeTrue();
+})->with(['POST', 'GET']);
+
+it('reads no action as no block fetch', function (): void {
+    uamswp_auditor_role_g8_request('POST', true, true, false, 'admin-ajax.php', null);
+
+    expect(Editor::is_block_fetch())->toBeFalse()
+        ->and(Editor::is_editor_read())->toBeFalse();
+});
+
+it('allows ACF\'s block fetch while the editor is on', function (): void {
+    uamswp_auditor_role_g8_enabled();
+
+    expect(Editor::ajax_actions(['heartbeat']))->toBe(['heartbeat', Editor::BLOCK_FETCH])
+        ->and(Editor::ajax_actions(['heartbeat', Editor::BLOCK_FETCH]))->toBe(['heartbeat', Editor::BLOCK_FETCH]);
+});
+
+it('leaves the AJAX actions alone while the editor is off, and other values unchanged', function (mixed $enabled, mixed $actions): void {
+    uamswp_auditor_role_g8_enabled($enabled);
+
+    expect(Editor::ajax_actions($actions))->toBe($actions);
+})->with([
+    'off' => [false, ['heartbeat']],
+    'a truthy value' => [1, ['heartbeat']],
+    'not a list' => [true, 'heartbeat'],
+]);
+
 it('leaves the check alone outside a read of the editor', function (string $method, bool $admin, bool $ajax, bool $rest, string $script, mixed $action): void {
     uamswp_auditor_role_as(true);
     uamswp_auditor_role_g8_enabled();
@@ -127,8 +163,10 @@ it('leaves the check alone outside a read of the editor', function (string $meth
     'a save to the edit screen' => ['POST', true, false, false, 'post.php', 'editpost'],
     'a REST write' => ['POST', false, false, true, 'index.php', null],
     'a REST update' => ['PUT', false, false, true, 'index.php', null],
-    'AJAX' => ['GET', true, true, false, 'admin-ajax.php', 'edit'],
+    'another AJAX action' => ['POST', true, true, false, 'admin-ajax.php', 'heartbeat'],
+    'an AJAX action like the edit screen' => ['GET', true, true, false, 'admin-ajax.php', 'edit'],
     'AJAX that says it is REST' => ['GET', true, true, true, 'admin-ajax.php', null],
+    'ACF\'s action off AJAX' => ['POST', true, false, false, 'post.php', Editor::BLOCK_FETCH],
     'a list screen' => ['GET', true, false, false, 'edit.php', null],
     'the edit screen with another action' => ['GET', true, false, false, 'post.php', 'trash'],
     'the edit screen with no action' => ['GET', true, false, false, 'post.php', null],

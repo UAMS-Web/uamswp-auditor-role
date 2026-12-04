@@ -20,11 +20,34 @@ final class Editor
     /** The filter that turns the read-only editor on. Off unless it returns true. */
     public const FILTER = 'uamswp_auditor_role_editor';
 
+    /**
+     * ACF's AJAX action that draws an ACF block's fields when the block is
+     * selected. ACF checks `edit_post` for the post first, and the handler
+     * only reads (ACF Pro 6.8.10, `pro/blocks.php`, acf_ajax_fetch_block()).
+     */
+    public const BLOCK_FETCH = 'acf/ajax/fetch-block';
+
     public static function boot(): void
     {
         add_filter('map_meta_cap', [self::class, 'map'], PHP_INT_MAX - 1, 4);
         add_filter('post_row_actions', [self::class, 'row_actions'], PHP_INT_MAX, 2);
         add_filter('page_row_actions', [self::class, 'row_actions'], PHP_INT_MAX, 2);
+        add_filter('uamswp_auditor_role_ajax_actions', [self::class, 'ajax_actions']);
+    }
+
+    /**
+     * Allow ACF's block fetch for an Auditor while the editor is on, so a
+     * selected ACF block shows its fields. Other values pass through.
+     */
+    public static function ajax_actions(mixed $actions): mixed
+    {
+        if (! is_array($actions) || ! self::enabled() || in_array(self::BLOCK_FETCH, $actions, true)) {
+            return $actions;
+        }
+
+        $actions[] = self::BLOCK_FETCH;
+
+        return $actions;
     }
 
     /**
@@ -40,7 +63,8 @@ final class Editor
      * Answer `edit_post` and `edit_page` with `read` for an Auditor, on a read
      * of the editor, for a post that opens. Every post type's own edit
      * capability resolves through these two. Everywhere else the check is
-     * left alone: on a save, a list screen, AJAX and the front end.
+     * left alone: on a save, a list screen, any other AJAX action and the
+     * front end.
      *
      * @return list<string>
      */
@@ -64,12 +88,17 @@ final class Editor
     }
 
     /**
-     * Whether the request reads the editor: a GET or HEAD that is either a
-     * REST request or the edit screen itself (`post.php` with the `edit`
-     * action), never AJAX.
+     * Whether the request reads the editor: ACF's block fetch over AJAX, or a
+     * GET or HEAD that is either a REST request or the edit screen itself
+     * (`post.php` with the `edit` action). ACF sends its fetch as a POST; it
+     * is the one AJAX action that counts.
      */
     public static function is_editor_read(): bool
     {
+        if (wp_doing_ajax()) {
+            return self::is_block_fetch();
+        }
+
         if (! isset($_SERVER['REQUEST_METHOD']) || ! is_string($_SERVER['REQUEST_METHOD'])) {
             return false;
         }
@@ -80,15 +109,21 @@ final class Editor
             return false;
         }
 
-        if (wp_doing_ajax()) {
-            return false;
-        }
-
         if (wp_is_serving_rest_request()) {
             return true;
         }
 
         return is_admin() && self::is_edit_screen();
+    }
+
+    /**
+     * Whether the AJAX request is ACF's block fetch.
+     */
+    public static function is_block_fetch(): bool
+    {
+        // Compared, never used: the request guard has already checked the action against its list.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+        return ($_REQUEST['action'] ?? null) === self::BLOCK_FETCH;
     }
 
     /**

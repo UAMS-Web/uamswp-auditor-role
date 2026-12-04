@@ -89,6 +89,7 @@ it('boots every layer and registers the role and the translations on init', func
         ->and(has_filter('map_meta_cap', [Editor::class, 'map']))->toBe(PHP_INT_MAX - 1)
         ->and(has_filter('post_row_actions', [Editor::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_filter('page_row_actions', [Editor::class, 'row_actions']))->toBe(PHP_INT_MAX)
+        ->and(has_filter('uamswp_auditor_role_ajax_actions', [Editor::class, 'ajax_actions']))->toBe(10)
         ->and(has_filter('post_row_actions', [ListLinks::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_filter('page_row_actions', [ListLinks::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_action('admin_footer-edit.php', [ListLinks::class, 'print_title_script']))->toBe(10)
