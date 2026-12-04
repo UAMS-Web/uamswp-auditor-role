@@ -393,7 +393,7 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 - **`mailserver_pass` reads as `[masked]` in an Auditor session** (`PostByEmail`, on `option_mailserver_pass` at `PHP_INT_MAX`). An empty or unsaved password stays as it is.
 - **Settings > Writing stays visible.** Its other settings (the default category, the post format, the update services) are what an audit reads there.
 
-**Why.** Settings > Writing prints the stored mailbox password into a `data-pw` attribute for its show-password button, so an Auditor read it in the page source or by pressing the button. Masked where the option is read, it is masked on that screen and wherever a plugin shows it. A save cannot write the mask back: the guard refuses an Auditor's writes.
+**Why.** On a single site, Settings > Writing prints the stored mailbox password into a `data-pw` attribute for its show-password button, so an Auditor read it in the page source or by pressing the button. On multisite, core turns the post-by-email section off (`wp-includes/ms-default-filters.php`), so a network printed it only where a plugin turned the section back on; the mask covers that case too. Masked where the option is read, it is masked on that screen and wherever a plugin shows it. A save cannot write the mask back: the guard refuses an Auditor's writes.
 
 **Rejected.** Hiding Settings > Writing (it hides the settings an audit reads to show one field). Turning the post-by-email section off with `enable_post_by_email_configuration` (an audit would no longer see whether post by email is set up).
 
