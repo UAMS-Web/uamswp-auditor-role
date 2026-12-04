@@ -423,3 +423,20 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Stopping `maybe_register()` from creating a missing role (a stale role's rewrite, a new site and the login sync all go through it). Keeping the old order and deleting the files right after the role (any request in between, a WP-CLI command included, runs `init` and creates the role again).
 
 **Companion.** The wiki page Deploying the plugin.
+
+## 2026-12-04 An optional read-only editor (#154)
+
+**Decision.**
+
+- **An Auditor can open the post editor read-only where a deployment turns it on** with `uamswp_auditor_role_editor`. Off by default. This amends "Viewing drafts on the front end" (2026-11-10), which kept the editor closed.
+- **`edit_post` and `edit_page` answer `read`** for an Auditor only on a GET or HEAD of `post.php?action=edit`, on a REST read, and on ACF's `acf/ajax/fetch-block`, which is added to the AJAX allowlist while the editor is on. Every post type with an edit screen opens, in every status but the trash and an auto-draft, private and password-protected posts included, unless its list screen is hidden from the role (form submissions, ACF's own types, SEO logs), which keeps it closed here too.
+- **The screen is locked** (`EditorLock`): saving, autosave, and adding, moving or removing blocks in the block editor; every field and visual editor in the classic editor; a banner on both; no "Leave site?" prompt.
+- **Opening a post writes nothing**: the edit lock is reported as taken without a write, and a delete during a read of the editor (an old autosave) is skipped.
+- **Custom fields outside blocks are hidden** (core's box and ACF field groups), except on `provider` and `location`, whose content is those fields (`uamswp_auditor_role_editor_field_types`).
+- **The post password reads masked**, in the classic editor and in REST responses.
+
+**Why.** Auditors asked to see a page's blocks and their settings, which the front end does not show. Every save was already refused twice, by `RequestGuard` and `DatabaseGuard`, so opening the editor is a matter of the screen, not of what can be written. On a local copy of the 33-site uamshealth.com network (WordPress 7.0.5, ACF Pro 6.8.10), the editor opened for a published page, a draft, a private page, a post and a password-protected location; a save was refused and the title stayed unchanged; ACF blocks showed their fields once the fetch was allowed; and opening a post tried the edit lock, an autosave delete, SEOPress post meta and an Elementor notice, all refused, the first two now not attempted.
+
+**Rejected.** A separate "View blocks" screen showing the block markup (it shows neither the sidebar settings nor the rendered blocks the audit asked for). Granting `edit_others_*` and each post type's capabilities (it opens saving paths the guard would then be alone against, and needs every type named per deployment). Showing custom fields everywhere, or hiding them on providers and locations too (decided after the test: the location and provider screens are almost entirely ACF fields). Relying on WordPress for a read-only mode (it has none; typed text stays in the browser and is never saved).
+
+**Companion.** #154; the wiki pages Filters, How the guard works and Writes on load.
