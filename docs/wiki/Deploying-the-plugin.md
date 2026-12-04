@@ -1,4 +1,4 @@
-Written against v0.5.1.
+Written against v0.6.0.
 
 At the end of this walkthrough the plugin runs as a must-use plugin on the install, its files are checked against the release, and an Auditor account can sign in and see the **Read-only audit mode** badge in the admin bar. To remove it later, see [Remove the plugin](#remove-the-plugin).
 

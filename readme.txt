@@ -4,7 +4,7 @@ Tags: audit, roles, read-only
 Requires at least: 6.8
 Tested up to: 7.0
 Requires PHP: 8.2
-Stable tag: 0.5.1
+Stable tag: 0.6.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -21,6 +21,19 @@ A must-use plugin that registers a read-only `Auditor` role. A default-deny guar
 3. Check the files against the release's `.sha256` list. See https://github.com/UAMS-Web/uamswp-auditor-role/wiki/Deploying-the-plugin
 
 == Changelog ==
+
+= 0.6.0 =
+* Security: an Auditor's REST read is refused unless its route is in one of core's namespaces (the API's index, `wp/v2`, `oembed/1.0`, `wp-block-editor/v1`, `wp-site-health/v1`), so a plugin's read route cannot return what its hidden screen shows. Site Health's directory sizes, read only by the hidden Info tab, are refused too. A refused read is logged as `rest-hidden:<path>`. The `uamswp_auditor_role_rest_namespaces` filter adds a namespace.
+* Security: a hidden screen is refused when its `page` value carries extra slashes, as WordPress reads it.
+* Security: an Auditor's request for a `wp-login.php` sign-in, password-reset or post-password action runs signed out, so no plugin sees the auditor while the guard is off for it. A User Switching switch back is no longer exempt.
+* Security: an Auditor's request starts no cron run, and an Auditor's request to `wp-cron.php` is refused (`cron`).
+* Security: names written with a hyphen, a dot or camel case (`api-key`, `stripe.key`, `signingKey`) are secret-bearing, so the network export masks their values and `wp auditor discover` lists them.
+* Security: the post-by-email password reads as `[masked]` in an Auditor session. Settings > Writing printed it into the page on a single site; on multisite, core hides that section unless a plugin turns it back on.
+* Fixed: a custom sign-in path such as WPS Hide Login's is read as `wp-login.php` from the start of the request, so its sign-in and password-reset forms are no longer refused for a browser holding an Auditor's session. The `uamswp_auditor_role_login_paths` filter adds another plugin's path.
+* Fixed: an end date that is set but is not a `Y-m-d` date on the calendar counts as passed, and the account's profile says the stored date cannot be read.
+* Fixed: an activity log row is fitted to its columns before it is saved, so input an Auditor sends cannot make the database drop it, and a row that still fails to save writes one line to the PHP error log.
+* Changed: the offboarding guide ends access by keeping the role or deleting the account; taking the role off also stops the end date being read.
+* A release fails before it builds unless its tag matches the plugin's version and sits on `main`.
 
 = 0.5.1 =
 * Changed: the Read-only audit mode badge has no hover text, and a refused change answers "This account is in read-only audit mode." for screens, AJAX and REST alike.

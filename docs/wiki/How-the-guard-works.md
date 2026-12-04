@@ -1,4 +1,4 @@
-Written against v0.5.1.
+Written against v0.6.0.
 
 The role holds `manage_options` so that settings screens open, which means capabilities alone cannot keep it read-only. Four guard layers do, each default-deny: anything not known to be a read is refused. The reasoning behind each choice is in [`docs/DECISIONS.md`](https://github.com/UAMS-Web/uamswp-auditor-role/blob/main/docs/DECISIONS.md).
 
