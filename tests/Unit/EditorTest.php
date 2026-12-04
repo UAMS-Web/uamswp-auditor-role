@@ -98,8 +98,8 @@ it('is off unless the filter returns true itself', function (mixed $value, bool 
     'a string' => ['yes', false],
 ]);
 
-it('is off when nothing filters it', function (): void {
-    expect(Editor::enabled())->toBeFalse();
+it('is on when nothing filters it', function (): void {
+    expect(Editor::enabled())->toBeTrue();
 });
 
 it('answers read for an Auditor reading the editor', function (string $cap, string $method, bool $admin, bool $rest, string $script): void {

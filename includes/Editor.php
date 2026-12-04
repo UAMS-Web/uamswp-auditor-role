@@ -17,7 +17,7 @@ defined('ABSPATH') || exit;
 
 final class Editor
 {
-    /** The filter that turns the read-only editor on. Off unless it returns true. */
+    /** The filter that turns the read-only editor off. On unless it returns something other than true. */
     public const FILTER = 'uamswp_auditor_role_editor';
 
     /**
@@ -66,12 +66,13 @@ final class Editor
     }
 
     /**
-     * Whether a deployment has turned the read-only editor on. Only a literal
-     * true counts, so a filter that returns a truthy string or 1 leaves it off.
+     * Whether the read-only editor is on. It is on unless a deployment turns
+     * it off. Only a literal true counts, so a filter that returns false, a
+     * truthy string or 1 turns it off.
      */
     public static function enabled(): bool
     {
-        return apply_filters('uamswp_auditor_role_editor', false) === true;
+        return apply_filters('uamswp_auditor_role_editor', true) === true;
     }
 
     /**
