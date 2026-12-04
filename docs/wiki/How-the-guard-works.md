@@ -17,6 +17,8 @@ A refused request answers `403`. A screen shows *This account is in read-only au
 
 Screens whose viewing is the exposure (raw options, exports, form entries, mail and deploy settings, license keys, the Site Health info tab) are removed from the menu and refused by URL (`Screens`), with the message *This screen is hidden from Auditor accounts because it can show secrets or personal data.* A deployment adds to the list with [`uamswp_auditor_role_hidden_screens`](Filters.md).
 
+Settings > Writing stays visible, but its post-by-email password reads as `[masked]` in an Auditor session (`PostByEmail`): the screen prints the stored password into the page for its show-password button. An empty password stays empty, so the screen still shows whether one is set.
+
 ## Compensating controls
 
 - **An activity log per site** (`Log`), read on **Tools > Auditor log** by administrators only, with filters, CSV export and a retention setting (`LogViewer`, `Retention`). See [Reviewing the activity log](Reviewing-the-activity-log.md).

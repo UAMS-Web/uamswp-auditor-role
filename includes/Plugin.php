@@ -36,6 +36,7 @@ final class Plugin
         AdminBar::boot();
         Notices::boot();
         ShortPixel::boot();
+        PostByEmail::boot();
         BetterImageSizes::boot();
         RegenerateThumbnails::boot();
         Acf::boot();

@@ -31,6 +31,7 @@ use UAMSWeb\AuditorRole\Network;
 use UAMSWeb\AuditorRole\NetworkTools;
 use UAMSWeb\AuditorRole\Notices;
 use UAMSWeb\AuditorRole\Plugin;
+use UAMSWeb\AuditorRole\PostByEmail;
 use UAMSWeb\AuditorRole\Previews;
 use UAMSWeb\AuditorRole\RegenerateThumbnails;
 use UAMSWeb\AuditorRole\RequestGuard;
@@ -74,6 +75,7 @@ it('boots every layer and registers the role and the translations on init', func
         ->and(has_action('admin_bar_menu', [AdminBar::class, 'add_badge']))->toBe(0)
         ->and(has_action('in_admin_header', [Notices::class, 'remove']))->toBe(PHP_INT_MAX)
         ->and(has_filter('shortpixel/processorjs/disable', [ShortPixel::class, 'disable_processor']))->toBe(PHP_INT_MAX)
+        ->and(has_filter('option_mailserver_pass', [PostByEmail::class, 'mask']))->toBe(PHP_INT_MAX)
         ->and(has_filter('media_row_actions', [BetterImageSizes::class, 'remove_row_action']))->toBe(PHP_INT_MAX)
         ->and(has_filter('attachment_fields_to_edit', [BetterImageSizes::class, 'remove_field']))->toBe(PHP_INT_MAX)
         ->and(has_filter('regenerate_thumbs_cap', [RegenerateThumbnails::class, 'capability']))->toBe(PHP_INT_MAX)
