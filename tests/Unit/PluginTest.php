@@ -24,6 +24,7 @@ use UAMSWeb\AuditorRole\Cli\AuditorCommand;
 use UAMSWeb\AuditorRole\Cli\LogCommand;
 use UAMSWeb\AuditorRole\DatabaseGuard;
 use UAMSWeb\AuditorRole\Editor;
+use UAMSWeb\AuditorRole\EditorLock;
 use UAMSWeb\AuditorRole\ListLinks;
 use UAMSWeb\AuditorRole\Log;
 use UAMSWeb\AuditorRole\LogViewer;
@@ -90,6 +91,15 @@ it('boots every layer and registers the role and the translations on init', func
         ->and(has_filter('post_row_actions', [Editor::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_filter('page_row_actions', [Editor::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_filter('uamswp_auditor_role_ajax_actions', [Editor::class, 'ajax_actions']))->toBe(10)
+        ->and(has_action('enqueue_block_editor_assets', [EditorLock::class, 'add_block_script']))->toBe(10)
+        ->and(has_action('admin_footer-post.php', [EditorLock::class, 'print_classic_script']))->toBe(10)
+        ->and(has_filter('block_editor_settings_all', [EditorLock::class, 'lock_blocks']))->toBe(PHP_INT_MAX)
+        ->and(has_filter('update_post_metadata', [EditorLock::class, 'skip_edit_lock']))->toBe(0)
+        ->and(has_filter('add_post_metadata', [EditorLock::class, 'skip_edit_lock']))->toBe(0)
+        ->and(has_filter('pre_delete_post', [EditorLock::class, 'skip_delete']))->toBe(0)
+        ->and(has_action('add_meta_boxes', [EditorLock::class, 'remove_field_boxes']))->toBe(PHP_INT_MAX)
+        ->and(has_filter('edit_post_password', [EditorLock::class, 'mask_password']))->toBe(PHP_INT_MAX)
+        ->and(has_action('rest_api_init', [EditorLock::class, 'hook_rest_password']))->toBe(10)
         ->and(has_filter('post_row_actions', [ListLinks::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_filter('page_row_actions', [ListLinks::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_action('admin_footer-edit.php', [ListLinks::class, 'print_title_script']))->toBe(10)

@@ -42,6 +42,7 @@ final class Plugin
         Acf::boot();
         Previews::boot();
         Editor::boot();
+        EditorLock::boot();
         ListLinks::boot();
         ActivationFlags::boot();
 
