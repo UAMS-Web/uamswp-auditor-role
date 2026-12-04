@@ -15,15 +15,36 @@ final class Secrets
     /** What a masked value is replaced with. */
     public const MASK = '[masked]';
 
-    /** A name that suggests its value is a secret. */
-    public const NAME_PATTERN = '/pass(word)?|pwd|secret|token|api_?key|apikey|licen[cs]e|salt|auth|private|credential|webhook|smtp|client_?id|access_?key|recaptcha|nonce|hash|signature|cookie|session|connection_info|(^|_)(keys?|sig)($|_)/i';
+    /**
+     * A name that suggests its value is a secret, matched against the name as
+     * written and against its words joined by underscores (see words()).
+     */
+    public const NAME_PATTERN = '/pass(word)?|pwd|secret|token|api_?key|licen[cs]e|salt|auth|private|credential|webhook|smtp|client_?id|access_?key|recaptcha|nonce|hash|signature|cookie|session|connection_info|(^|_)(keys?|sig)($|_)/i';
 
     /**
-     * Whether a name looks secret-bearing.
+     * Whether a name looks secret-bearing, however its words are set apart:
+     * `api_key`, `api-key`, `api.key`, `apiKey` and `signingKey` all are.
+     * The name as written is read too, because splitting at a capital breaks
+     * a part the pattern spells as one word: `webHook`, `reCaptcha`.
      */
     public static function is_secret_name(string $name): bool
     {
-        return preg_match(self::NAME_PATTERN, $name) === 1;
+        return preg_match(self::NAME_PATTERN, $name) === 1
+            || preg_match(self::NAME_PATTERN, self::words($name)) === 1;
+    }
+
+    /**
+     * A name's words joined by underscores. A word is a run of letters and
+     * digits, and a capital starts a new one, so `api-key`, `api.key` and
+     * `apiKey` read as `api_key` and `api_Key`, and `APIKey` as `API_Key`.
+     * Any other character (`-`, `.`, a space) only sets words apart. A word
+     * inside another word stays put: `monkey` and `keyword` hold no word `key`.
+     */
+    private static function words(string $name): string
+    {
+        preg_match_all('/[a-z0-9]+|[A-Z]+(?![a-z])|[A-Z][a-z0-9]*/', $name, $words);
+
+        return implode('_', $words[0]);
     }
 
     /**
@@ -33,10 +54,11 @@ final class Secrets
     public static function looks_like_secret(string $value): bool
     {
         // A query string or a config blob that carries a secret-named parameter,
-        // such as a saved migration form with its connection key.
-        preg_match_all('/(?:^|[&?;\s])([a-z0-9_\-\[\]]+)=/i', $value, $names);
+        // such as a saved migration form with its connection key. Each match
+        // keeps its separator and its `=`, which words() reads past.
+        preg_match_all('/(?:^|[&?;\s])[a-z0-9_\-\[\]]+=/i', $value, $names);
 
-        foreach ($names[1] as $param) {
+        foreach ($names[0] as $param) {
             if (self::is_secret_name($param)) {
                 return true;
             }
