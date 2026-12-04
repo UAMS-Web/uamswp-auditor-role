@@ -117,6 +117,7 @@ it('prints no unload stopper where the lock does not apply', function (bool $aud
 it('adds the save lock and the banner to the block editor', function (): void {
     uamswp_auditor_role_g9_setup();
     Functions\expect('wp_add_inline_script')->once()->with('wp-edit-post', sprintf(EditorLock::BLOCK_SCRIPT, '"Read-only audit mode. Nothing here can be saved."'));
+    Functions\expect('wp_add_inline_style')->once()->with('wp-edit-post', '.editor-document-tools__inserter-toggle{display:none!important}');
 
     EditorLock::add_block_script();
 });
@@ -124,6 +125,7 @@ it('adds the save lock and the banner to the block editor', function (): void {
 it('adds nothing to the block editor where the lock does not apply', function (bool $auditor, mixed $enabled): void {
     uamswp_auditor_role_g9_setup($auditor, $enabled);
     Functions\expect('wp_add_inline_script')->never();
+    Functions\expect('wp_add_inline_style')->never();
 
     EditorLock::add_block_script();
 })->with([
@@ -153,7 +155,8 @@ it('locks fields and visual editors in the classic editor script', function (): 
 it('prints the field lock on the classic editor', function (): void {
     uamswp_auditor_role_g9_setup();
     uamswp_auditor_role_g9_screen(false);
-    Functions\expect('wp_print_inline_script_tag')->once()->with(sprintf(EditorLock::CLASSIC_SCRIPT, '"Read-only audit mode. Nothing here can be saved."'));
+    $links = json_encode(implode(', ', EditorLock::acting_links()));
+    Functions\expect('wp_print_inline_script_tag')->once()->with(sprintf(EditorLock::CLASSIC_SCRIPT, $links, '"Read-only audit mode. Nothing here can be saved."'));
 
     EditorLock::print_classic_script();
 });
@@ -265,11 +268,31 @@ it('removes the custom field boxes for an Auditor on a page', function (): void 
     expect($removed)->toBe(['acf-group_page/page/normal', 'postcustom/page/normal']);
 });
 
-it('encodes the banner for a script, and falls back to an empty string literal', function (): void {
-    Functions\when('__')->returnArg();
-    Functions\when('wp_json_encode')->justReturn(false);
+it('encodes a text for a script, and falls back to an empty string literal', function (): void {
+    Functions\when('wp_json_encode')->alias(static fn (mixed $value): string|false => json_encode($value));
+    expect(EditorLock::js_string('a "b"'))->toBe('"a \\"b\\""');
 
-    expect(EditorLock::banner_json())->toBe('""');
+    Functions\when('wp_json_encode')->justReturn(false);
+    expect(EditorLock::js_string('a'))->toBe('""');
+});
+
+it('hides the links that act, and keeps the ones that read', function (): void {
+    expect(EditorLock::acting_links())->toBe([
+        '#post-preview',
+        '.edit-post-status',
+        '.edit-visibility',
+        '.edit-timestamp',
+        '#edit-slug-buttons',
+        '.acf-button',
+        '[data-event="add-row"]',
+        '[data-event="remove-row"]',
+        '[data-name="add-layout"]',
+        '[data-name="remove-layout"]',
+        '[data-name="duplicate-layout"]',
+        '.taxonomy-add-new',
+        '.wp-hidden-children',
+    ])
+        ->and(EditorLock::CLASSIC_SCRIPT)->toContain("link.style.display = 'none';");
 });
 
 it('removes no box where the fields stay or the lock does not apply', function (bool $auditor, mixed $enabled, mixed $type, mixed $boxes): void {

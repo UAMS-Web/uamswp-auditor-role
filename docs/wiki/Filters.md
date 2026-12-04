@@ -48,8 +48,8 @@ Add it in a must-use file, so it is in place before the request guard reads its 
 
 With it on, an Auditor gets an **Edit** link on the list screens and can open any post whose type has an edit screen and a list screen the role may see, in any status but the trash or an auto-draft:
 
-- **Block editor:** every block and its settings, and an ACF block's fields when the block is selected. Saving, autosave, and adding, moving or removing blocks are locked, and a banner reads *Read-only audit mode. Nothing here can be saved.*
-- **Classic editor:** every field, including each visual editor, is disabled, the publishing actions are removed, and the same banner shows.
+- **Block editor:** every block and its settings, and an ACF block's fields when the block is selected. Saving, autosave, and adding, moving or removing blocks are locked, the "+" button that opens the block inserter is hidden, and a banner reads *Read-only audit mode. Nothing here can be saved.*
+- **Classic editor:** every field, including each visual editor, is disabled, the links that act like buttons (Preview Changes, the Publish box's inline Edit links, ACF's add and remove buttons, a taxonomy's "+ Add New") are hidden, the publishing actions are removed, and the same banner shows.
 - **Custom fields outside blocks** (core's Custom Fields box and ACF field groups) are hidden, except on the post types in `uamswp_auditor_role_editor_field_types`.
 - **The post password** reads as `[masked]`.
 - **Comments and notes** stay closed: the role can never edit a comment, so their edit view (with commenters' email and IP addresses) is refused.

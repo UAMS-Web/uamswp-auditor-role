@@ -445,3 +445,17 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 An independent review of the branch found the comment exposure, the ACF fallback (a non-numeric `post_id` skipped ACF's `edit_post` check; on the local copy it returned a rendered block before the fix and `{"success":false}` after) and a delete skip wider than the autosave; all three are fixed. The comment exposure could not be reproduced on the local copy, where Disable Comments refuses the comments REST route (`rest_comment_disabled`); it rests on core's code.
 
 **Companion.** #154; the wiki pages Filters, How the guard works and Writes on load.
+
+## 2026-12-04 Controls that only end in a refusal are hidden (area: design)
+
+**Decision.**
+
+- **Each screen's "Add New" button and every menu entry for a script the request guard always refuses are hidden from an Auditor**: "Add Page", "Add New Location", "Add Media File" and the like (`RequestGuard::blocked_scripts()`).
+- **In the read-only block editor, the "+" button that opens the block inserter is hidden.** The block list is locked, so it could add nothing.
+- **In the read-only classic editor, the links that act like buttons are hidden**: Preview Changes, the Publish box's inline Edit links, the permalink Edit button, ACF's add and remove buttons for rows and layouts, and a taxonomy's "+ Add New". A link cannot be disabled the way a field is. ACF's tabs and the Browse revisions link stay, since they only read.
+
+**Why.** Each one either opened a refused screen or changed only the page in the browser, which reads as a broken site rather than a read-only one. Seen on a local copy of uamshealth.com while testing the read-only editor (#154).
+
+**Rejected.** Leaving them and relying on the refusal message (every click is a dead end). Hiding every link in the classic editor's form (it takes ACF's tabs, which are how its fields are read).
+
+**Companion.** The wiki pages How the guard works and Filters.

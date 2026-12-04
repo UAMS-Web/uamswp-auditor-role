@@ -184,6 +184,25 @@ final class Screens
         add_action('wp_dashboard_setup', [self::class, 'remove_dashboard_writers'], PHP_INT_MAX);
         add_filter('bulk_actions-plugins', [self::class, 'remove_plugin_bulk_actions'], PHP_INT_MAX);
         add_filter('show_network_active_plugins', [self::class, 'show_network_active_plugins'], PHP_INT_MAX);
+        add_action('admin_head', [self::class, 'hide_add_new']);
+    }
+
+    /** The style that hides each screen's "Add New" button beside its title. */
+    public const ADD_NEW_STYLE = '<style id="uamswp-auditor-role-add-new">.wrap .page-title-action{display:none}</style>';
+
+    /**
+     * Hide the "Add New" button beside each screen's title for an Auditor
+     * ("Add Page", "Add New Location", "Add New Media File"). Each leads to a
+     * screen the request guard refuses (`post-new.php`, `media-new.php`,
+     * `plugin-install.php`), so the button only ever ends in a refusal.
+     */
+    public static function hide_add_new(): void
+    {
+        if (! Session::is_auditor()) {
+            return;
+        }
+
+        echo self::ADD_NEW_STYLE; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed string.
     }
 
     /**
@@ -431,6 +450,16 @@ final class Screens
     {
         $slug = is_array($item) ? ($item[2] ?? null) : null;
 
-        return is_string($slug) && self::is_hidden_slug($slug);
+        return is_string($slug) && (self::is_hidden_slug($slug) || self::is_refused_slug($slug));
+    }
+
+    /**
+     * Whether a menu slug opens a script the request guard always refuses an
+     * Auditor ("Add Page" is `post-new.php?post_type=page`, "Add Media File"
+     * is `media-new.php`), so the entry only ever ends in a refusal.
+     */
+    public static function is_refused_slug(string $slug): bool
+    {
+        return in_array(explode('?', $slug)[0], RequestGuard::blocked_scripts(), true);
     }
 }

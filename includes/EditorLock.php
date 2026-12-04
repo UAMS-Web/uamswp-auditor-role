@@ -55,11 +55,21 @@ wp.domReady(function () {
 JS;
 
     /**
-     * Disables every field of the classic editor's form, makes each visual
-     * editor read-only, takes out the publishing actions, and shows the
-     * banner. Fields and editors that scripts add later (ACF builds many once
-     * the page loads) are caught on load, and editors added after that as
-     * they start. `%s` is the banner text, JSON-encoded.
+     * Hides the block editor's "+" button, which opens the block inserter.
+     * The block list is locked, so it could add nothing, and an open inserter
+     * reads as an editor that can. `!important`, since the button's own
+     * component styles set its display with a more specific selector.
+     */
+    public const BLOCK_STYLE = '.editor-document-tools__inserter-toggle{display:none!important}';
+
+    /**
+     * Disables every field of the classic editor's form, hides the links
+     * that act like buttons, makes each visual editor read-only, takes out
+     * the publishing actions, and shows the banner. Fields and editors that
+     * scripts add later (ACF builds many once the page loads) are caught on
+     * load, and editors added after that as they start. The first `%s` is the
+     * selector of the links to hide and the second the banner text, both
+     * JSON-encoded.
      */
     public const CLASSIC_SCRIPT = <<<'JS'
 (function () {
@@ -72,6 +82,9 @@ JS;
             if (field.type !== 'hidden') {
                 field.disabled = true;
             }
+        });
+        form.querySelectorAll(%s).forEach(function (link) {
+            link.style.display = 'none';
         });
         if (window.tinymce) {
             window.tinymce.editors.forEach(function (editor) {
@@ -107,6 +120,35 @@ JS;
 })();
 JS;
 
+    /**
+     * The links in the classic editor's form that act like buttons: they add,
+     * edit or preview rather than read, and a link cannot be disabled, so
+     * they are hidden. Preview Changes, the Publish box's inline Edit links,
+     * the permalink Edit button, ACF's add and remove buttons for rows and
+     * layouts, and a taxonomy's "+ Add New" link. ACF's tabs and the Browse
+     * revisions link stay, since they only read.
+     *
+     * @return list<string>
+     */
+    public static function acting_links(): array
+    {
+        return [
+            '#post-preview',
+            '.edit-post-status',
+            '.edit-visibility',
+            '.edit-timestamp',
+            '#edit-slug-buttons',
+            '.acf-button',
+            '[data-event="add-row"]',
+            '[data-event="remove-row"]',
+            '[data-name="add-layout"]',
+            '[data-name="remove-layout"]',
+            '[data-name="duplicate-layout"]',
+            '.taxonomy-add-new',
+            '.wp-hidden-children',
+        ];
+    }
+
     public static function boot(): void
     {
         add_action('admin_print_scripts-post.php', [self::class, 'print_unload_script'], 0);
@@ -138,12 +180,12 @@ JS;
     }
 
     /**
-     * The banner's text as a JavaScript string literal, or an empty string
-     * literal if it cannot be encoded.
+     * A text as a JavaScript string literal, or an empty string literal if it
+     * cannot be encoded.
      */
-    public static function banner_json(): string
+    public static function js_string(string $text): string
     {
-        $json = wp_json_encode(self::banner());
+        $json = wp_json_encode($text);
 
         return is_string($json) ? $json : '""';
     }
@@ -162,7 +204,8 @@ JS;
     }
 
     /**
-     * Add the save lock and the banner to the block editor.
+     * Add the save lock and the banner to the block editor, and hide its "+"
+     * button.
      */
     public static function add_block_script(): void
     {
@@ -170,7 +213,8 @@ JS;
             return;
         }
 
-        wp_add_inline_script('wp-edit-post', sprintf(self::BLOCK_SCRIPT, self::banner_json()));
+        wp_add_inline_script('wp-edit-post', sprintf(self::BLOCK_SCRIPT, self::js_string(self::banner())));
+        wp_add_inline_style('wp-edit-post', self::BLOCK_STYLE);
     }
 
     /**
@@ -189,7 +233,7 @@ JS;
             return;
         }
 
-        wp_print_inline_script_tag(sprintf(self::CLASSIC_SCRIPT, self::banner_json()));
+        wp_print_inline_script_tag(sprintf(self::CLASSIC_SCRIPT, self::js_string(implode(', ', self::acting_links())), self::js_string(self::banner())));
     }
 
     /**

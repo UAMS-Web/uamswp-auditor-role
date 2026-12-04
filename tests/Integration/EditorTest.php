@@ -359,6 +359,8 @@ final class EditorTest extends IntegrationTestCase
         EditorLock::add_block_script();
         $after = wp_scripts()->get_data('wp-edit-post', 'after');
         $this->assertStringContainsString('lockPostSaving', implode("\n", array_filter(is_array($after) ? $after : [], is_string(...))));
+        $style = wp_styles()->get_data('wp-edit-post', 'after');
+        $this->assertStringContainsString('inserter-toggle{display:none!important}', implode("\n", array_filter(is_array($style) ? $style : [], is_string(...))), 'the + button is hidden');
 
         set_current_screen('location');
         ob_start();
@@ -366,5 +368,10 @@ final class EditorTest extends IntegrationTestCase
         $printed = (string) ob_get_clean();
         $this->assertStringContainsString('field.disabled = true', $printed);
         $this->assertStringContainsString('Read-only audit mode. Nothing here can be saved.', $printed);
+        $this->assertStringContainsString('#post-preview', $printed, 'the acting links are hidden');
+
+        ob_start();
+        do_action('admin_head');
+        $this->assertStringContainsString('.page-title-action{display:none}', (string) ob_get_clean(), 'the Add New button is hidden');
     }
 }

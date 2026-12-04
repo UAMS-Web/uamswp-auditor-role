@@ -68,6 +68,7 @@ it('boots every layer and registers the role and the translations on init', func
         ->and(has_action('plugins_loaded', [RequestGuard::class, 'check']))->toBe(PHP_INT_MIN)
         ->and(has_filter('map_meta_cap', [MetaCaps::class, 'map']))->toBe(PHP_INT_MAX)
         ->and(has_action('admin_menu', [Screens::class, 'remove_menu_entries']))->toBe(PHP_INT_MAX)
+        ->and(has_action('admin_head', [Screens::class, 'hide_add_new']))->toBe(10)
         ->and(has_filter('authenticate', [Account::class, 'refuse_expired_login']))->toBe(99)
         ->and(has_action('shutdown', [Log::class, 'record_request']))->toBe(0)
         ->and(has_action('init', [Retention::class, 'schedule']))->toBe(20)
