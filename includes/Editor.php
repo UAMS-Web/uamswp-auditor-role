@@ -160,7 +160,8 @@ final class Editor
 
     /**
      * Whether a post opens in the editor: it exists, its type has an edit
-     * screen, and it is not in the trash or an auto-draft.
+     * screen whose list screen is not hidden from the role, and it is not in
+     * the trash or an auto-draft.
      */
     public static function opens(int $post_id): bool
     {
@@ -173,7 +174,13 @@ final class Editor
 
         $type = get_post_type_object($type_name);
 
-        return $type !== null && $type->show_ui === true;
+        if ($type === null || $type->show_ui !== true) {
+            return false;
+        }
+
+        // A type whose list screen is hidden (form submissions, ACF's own
+        // types, SEO logs) stays closed here too.
+        return ! Screens::is_hidden('edit.php', ['post_type' => $type_name]);
     }
 
     /**

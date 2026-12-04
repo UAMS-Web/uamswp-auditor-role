@@ -218,6 +218,8 @@ it('leaves the check alone for a post that does not open', function (mixed $type
     'no status' => ['page', false, true],
     'a type with no edit screen' => ['page', 'publish', false],
     'an unregistered type' => ['page', 'publish', null],
+    'a type whose list screen is hidden' => ['nf_sub', 'publish', true],
+    'ACF\'s field groups' => ['acf-field-group', 'publish', true],
 ]);
 
 it('opens a post in any other status', function (string $status): void {
