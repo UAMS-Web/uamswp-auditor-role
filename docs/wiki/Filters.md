@@ -52,6 +52,8 @@ With it on, an Auditor gets an **Edit** link on the list screens and can open an
 - **Classic editor:** every field, including each visual editor, is disabled, the publishing actions are removed, and the same banner shows.
 - **Custom fields outside blocks** (core's Custom Fields box and ACF field groups) are hidden, except on the post types in `uamswp_auditor_role_editor_field_types`.
 - **The post password** reads as `[masked]`.
+- **Comments and notes** stay closed: the role can never edit a comment, so their edit view (with commenters' email and IP addresses) is refused.
+- **Revisions and autosaves** of a post that opens can be read over REST, including other users' unsaved autosaves.
 - **Leaving the editor** asks nothing, even after typing. Typed text stays in the browser and is gone when the page closes.
 
 Opening a post writes nothing: the edit lock is not taken and an old autosave is not cleared. A save that gets past the screen is refused like every other write.
