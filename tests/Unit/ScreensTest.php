@@ -60,6 +60,7 @@ it('hooks the menu, the dashboard and the Plugins screen filters last', function
     Actions\expectAdded('wp_dashboard_setup')->once()->with([Screens::class, 'remove_dashboard_writers'], PHP_INT_MAX);
     Filters\expectAdded('bulk_actions-plugins')->once()->with([Screens::class, 'remove_plugin_bulk_actions'], PHP_INT_MAX);
     Filters\expectAdded('show_network_active_plugins')->once()->with([Screens::class, 'show_network_active_plugins'], PHP_INT_MAX);
+    Actions\expectAdded('admin_head')->once()->with([Screens::class, 'hide_add_new']);
 
     Screens::boot();
 });
@@ -148,6 +149,36 @@ it('removes hidden entries from the menu for an Auditor, leaving malformed items
         ->and(array_keys(uamswp_auditor_role_array(uamswp_auditor_role_at($GLOBALS, 'submenu', 'tools.php'))))->toBe([6, 7])
         ->and(uamswp_auditor_role_at($GLOBALS, 'submenu', 'broken'))->toBe('not a list');
 });
+
+it('removes the menu entries that open a refused screen', function (): void {
+    uamswp_auditor_role_as(true);
+
+    $GLOBALS['menu'] = [10 => ['Pages', 'edit_pages', 'edit.php?post_type=page']];
+    $GLOBALS['submenu'] = [
+        'edit.php?post_type=page' => [
+            5 => ['All Pages', 'edit_pages', 'edit.php?post_type=page'],
+            10 => ['Add Page', 'edit_pages', 'post-new.php?post_type=page'],
+        ],
+        'upload.php' => [5 => ['Library', 'upload_files', 'upload.php'], 10 => ['Add Media File', 'upload_files', 'media-new.php']],
+    ];
+
+    Screens::remove_menu_entries();
+
+    expect(array_keys(uamswp_auditor_role_array(uamswp_auditor_role_at($GLOBALS, 'submenu', 'edit.php?post_type=page'))))->toBe([5])
+        ->and(array_keys(uamswp_auditor_role_array(uamswp_auditor_role_at($GLOBALS, 'submenu', 'upload.php'))))->toBe([5])
+        ->and(array_keys(uamswp_auditor_role_array($GLOBALS['menu'])))->toBe([10]);
+});
+
+it('tells a refused script from an allowed one by the script alone', function (string $slug, bool $expected): void {
+    expect(Screens::is_refused_slug($slug))->toBe($expected);
+})->with([
+    'a new post' => ['post-new.php', true],
+    'a new page' => ['post-new.php?post_type=page', true],
+    'a new media file' => ['media-new.php', true],
+    'the page list' => ['edit.php?post_type=page', false],
+    'a page whose query names a refused script' => ['edit.php?return=post-new.php', false],
+    'a name that only starts like one' => ['post-new.php-like', false],
+]);
 
 it('leaves a menu that is not a list alone', function (): void {
     uamswp_auditor_role_as(true);
@@ -321,3 +352,16 @@ it('opens the Plugins menu with no submenu, and with none at all', function (mix
     'no Plugins submenu' => [['tools.php' => []]],
     'a Plugins submenu that is not a list' => [['plugins.php' => 'x']],
 ]);
+
+it('hides each screen\'s Add New button for an Auditor only', function (): void {
+    uamswp_auditor_role_as(true, 'edit.php');
+    ob_start();
+    Screens::hide_add_new();
+    expect(ob_get_clean())->toBe('<style id="uamswp-auditor-role-add-new">.wrap .page-title-action{display:none}</style>');
+
+    uamswp_auditor_role_reset();
+    uamswp_auditor_role_as(false, 'edit.php');
+    ob_start();
+    Screens::hide_add_new();
+    expect(ob_get_clean())->toBe('');
+});

@@ -366,5 +366,10 @@ final class EditorTest extends IntegrationTestCase
         $printed = (string) ob_get_clean();
         $this->assertStringContainsString('field.disabled = true', $printed);
         $this->assertStringContainsString('Read-only audit mode. Nothing here can be saved.', $printed);
+        $this->assertStringContainsString('#post-preview', $printed, 'the acting links are hidden');
+
+        ob_start();
+        do_action('admin_head');
+        $this->assertStringContainsString('.page-title-action{display:none}', (string) ob_get_clean(), 'the Add New button is hidden');
     }
 }
