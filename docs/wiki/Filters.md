@@ -17,6 +17,8 @@ A deployment changes the role through these filters, from a small must-use file 
 | `uamswp_auditor_role_login_paths` | The request paths of a custom sign-in screen, relative to the host and without a trailing slash, such as `/uams-login`. WPS Hide Login's is found on its own; add another plugin's here. |
 | `uamswp_auditor_role_exempt_login_actions` | The `wp-login.php` actions that are not an Auditor session. An Auditor's request for one runs signed out. |
 | `uamswp_auditor_role_logins` | The multisite logins, after `UAMSWP_AUDITOR_ROLE_LOGINS`. |
+| `uamswp_auditor_role_editor` | Turns on the read-only editor when it returns `true`; see [The read-only editor](#the-read-only-editor). Off by default. |
+| `uamswp_auditor_role_editor_field_types` | The post types whose custom fields stay shown in the read-only editor. Default: `provider` and `location`. |
 
 A changed capability list rewrites the stored role on each site at that site's next request. `wp auditor refresh-role` (`--network` on a multisite network) rewrites it at once.
 
@@ -33,6 +35,28 @@ add_filter('uamswp_auditor_role_capabilities', static function (array $caps): ar
 ```
 
 The capability opens the list screen; the guard still refuses every save.
+
+## The read-only editor
+
+The role cannot open the post editor unless a deployment turns it on:
+
+```php
+add_filter('uamswp_auditor_role_editor', '__return_true');
+```
+
+Add it in a must-use file, so it is in place before the request guard reads its AJAX allowlist on `plugins_loaded`; a theme loads too late. On a multisite network the filter applies to every site; to turn it on for one site, return `true` only when `get_current_blog_id()` is that site's ID.
+
+With it on, an Auditor gets an **Edit** link on the list screens and can open any post whose type has an edit screen and a list screen the role may see, in any status but the trash or an auto-draft:
+
+- **Block editor:** every block and its settings, and an ACF block's fields when the block is selected. Saving, autosave, and adding, moving or removing blocks are locked, and a banner reads *Read-only audit mode. Nothing here can be saved.*
+- **Classic editor:** every field, including each visual editor, is disabled, the publishing actions are removed, and the same banner shows.
+- **Custom fields outside blocks** (core's Custom Fields box and ACF field groups) are hidden, except on the post types in `uamswp_auditor_role_editor_field_types`.
+- **The post password** reads as `[masked]`.
+- **Comments and notes** stay closed: the role can never edit a comment, so their edit view (with commenters' email and IP addresses) is refused.
+- **Revisions and autosaves** of a post that opens can be read over REST, including other users' unsaved autosaves.
+- **Leaving the editor** asks nothing, even after typing. Typed text stays in the browser and is gone when the page closes.
+
+Opening a post writes nothing: the edit lock is not taken and an old autosave is not cleared. A save that gets past the screen is refused like every other write.
 
 ## Allowing a refused write
 

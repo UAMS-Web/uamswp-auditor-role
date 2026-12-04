@@ -25,6 +25,7 @@ Settings > Writing stays visible, but its post-by-email password reads as `[mask
 - **Network tools for super admins** (`NetworkTools`) under **Network Admin > Settings > Auditor**: the log of every site as one CSV, the login sync and the role rewrite, without WP-CLI.
 - **An optional end date per account** (`Account`), after which the account cannot sign in.
 - **A Read-only audit mode badge** in the admin bar (`AdminBar`). The rest of an Auditor's admin bar is WordPress core's own items only: the WordPress logo, My Sites, the site menu, the command palette, the view and edit links, search and the account menu. Every plugin's and theme's item goes (an SEO menu, a mail plugin's alert, a cache menu), as do core's "+ New", comments, updates, Customizer and Site Editor items. A deployment keeps another item through [`uamswp_auditor_role_admin_bar_nodes`](Filters.md).
+- **An optional read-only editor** (`Editor`, `EditorLock`), off unless a deployment turns it on with [`uamswp_auditor_role_editor`](Filters.md#the-read-only-editor). It answers `edit_post` with `read` only on a GET of the edit screen, a REST read and ACF's block fetch, and locks the screen; every save is still refused by the layers above.
 - **No admin notices** on an Auditor's screens (`Notices`): core's update nags and every plugin's and theme's notices are removed, since the role can act on none of them and a notice's dismiss link is a refused write. Administrators see every notice as before.
 
 ## What it does not cover
