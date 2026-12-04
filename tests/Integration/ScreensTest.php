@@ -75,6 +75,14 @@ final class ScreensTest extends IntegrationTestCase
             'admin.php' => [
                 5 => ['Entries', 'manage_options', 'gf_entries'],
             ],
+            'edit.php?post_type=page' => [
+                5 => ['All Pages', 'edit_pages', 'edit.php?post_type=page'],
+                10 => ['Add Page', 'edit_pages', 'post-new.php?post_type=page'],
+            ],
+            'upload.php' => [
+                5 => ['Library', 'upload_files', 'upload.php'],
+                10 => ['Add Media File', 'upload_files', 'media-new.php'],
+            ],
         ];
     }
 
@@ -87,6 +95,8 @@ final class ScreensTest extends IntegrationTestCase
         $this->assertSame(['tools.php'], array_column(self::as_array($GLOBALS['menu']), 2));
         $this->assertSame(['wp-crontrol'], array_column(self::as_array(self::value_at($GLOBALS, 'submenu', 'tools.php')), 2));
         $this->assertSame([], self::value_at($GLOBALS, 'submenu', 'admin.php'));
+        $this->assertSame(['edit.php?post_type=page'], array_column(self::as_array(self::value_at($GLOBALS, 'submenu', 'edit.php?post_type=page')), 2), 'Add Page opens a refused screen');
+        $this->assertSame(['upload.php'], array_column(self::as_array(self::value_at($GLOBALS, 'submenu', 'upload.php')), 2), 'Add Media File opens a refused screen');
 
         Session::reset();
         wp_set_current_user($this->admin);
@@ -95,6 +105,7 @@ final class ScreensTest extends IntegrationTestCase
 
         $this->assertSame(['wppusher', 'tools.php'], array_column(self::as_array($GLOBALS['menu']), 2));
         $this->assertCount(2, self::as_array(self::value_at($GLOBALS, 'submenu', 'tools.php')));
+        $this->assertCount(2, self::as_array(self::value_at($GLOBALS, 'submenu', 'edit.php?post_type=page')), 'an administrator keeps Add Page');
     }
 
     public function test_a_hidden_screen_is_refused_by_direct_url_for_an_auditor(): void
