@@ -23,6 +23,7 @@ use UAMSWeb\AuditorRole\BetterImageSizes;
 use UAMSWeb\AuditorRole\Cli\AuditorCommand;
 use UAMSWeb\AuditorRole\Cli\LogCommand;
 use UAMSWeb\AuditorRole\DatabaseGuard;
+use UAMSWeb\AuditorRole\Editor;
 use UAMSWeb\AuditorRole\ListLinks;
 use UAMSWeb\AuditorRole\Log;
 use UAMSWeb\AuditorRole\LogViewer;
@@ -85,6 +86,9 @@ it('boots every layer and registers the role and the translations on init', func
         ->and(has_filter('map_meta_cap', [Previews::class, 'map']))->toBe(PHP_INT_MAX - 1)
         ->and(has_action('admin_bar_menu', [Previews::class, 'remove_edit_link']))->toBe(PHP_INT_MAX)
         ->and(has_filter('edit_post_link', [Previews::class, 'edit_post_link']))->toBe(PHP_INT_MAX)
+        ->and(has_filter('map_meta_cap', [Editor::class, 'map']))->toBe(PHP_INT_MAX - 1)
+        ->and(has_filter('post_row_actions', [Editor::class, 'row_actions']))->toBe(PHP_INT_MAX)
+        ->and(has_filter('page_row_actions', [Editor::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_filter('post_row_actions', [ListLinks::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_filter('page_row_actions', [ListLinks::class, 'row_actions']))->toBe(PHP_INT_MAX)
         ->and(has_action('admin_footer-edit.php', [ListLinks::class, 'print_title_script']))->toBe(10)

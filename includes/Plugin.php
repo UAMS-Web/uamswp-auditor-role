@@ -41,6 +41,7 @@ final class Plugin
         RegenerateThumbnails::boot();
         Acf::boot();
         Previews::boot();
+        Editor::boot();
         ListLinks::boot();
         ActivationFlags::boot();
 
