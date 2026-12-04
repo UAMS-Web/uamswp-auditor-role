@@ -72,11 +72,39 @@ final class Account
     }
 
     /**
-     * Whether an account's access has ended.
+     * Whether an account holds an end date that cannot be read: anything but
+     * an empty value or a Y-m-d date on the calendar, such as `12/31/2026`
+     * set by hand with `wp user meta update`.
+     */
+    public static function has_unreadable_end_date(int $user_id): bool
+    {
+        $stored = get_user_meta($user_id, self::END_DATE, true);
+
+        if (is_string($stored)) {
+            return trim($stored) !== '' && self::clean_date($stored) === '';
+        }
+
+        return ! empty($stored);
+    }
+
+    /**
+     * Whether an account's access has ended. An end date that cannot be read
+     * has ended: someone meant to set one, and reading it as no end date
+     * would keep the account open with nothing to show it.
      */
     public static function is_expired(int $user_id): bool
     {
-        return self::has_ended(self::end_date($user_id), (string) wp_date('Y-m-d'));
+        return self::has_unreadable_end_date($user_id) || self::has_ended(self::end_date($user_id), (string) wp_date('Y-m-d'));
+    }
+
+    /**
+     * The end date as a log row names it.
+     */
+    private static function end_date_label(int $user_id): string
+    {
+        $date = self::end_date($user_id);
+
+        return $date === '' ? 'unreadable' : $date;
     }
 
     /**
@@ -94,7 +122,7 @@ final class Account
             return $user;
         }
 
-        Log::write('login_refused', $user->ID, $user->user_login, 'end date '.self::end_date($user->ID));
+        Log::write('login_refused', $user->ID, $user->user_login, 'end date '.self::end_date_label($user->ID));
 
         return new WP_Error('uamswp_auditor_role_expired', __('This Auditor account has reached its end date.', 'uamswp-auditor-role'));
     }
@@ -195,6 +223,9 @@ final class Account
                 <th><label for="uamswp-auditor-role-end-date"><?php esc_html_e('End date', 'uamswp-auditor-role'); ?></label></th>
                 <td>
                     <input type="date" id="uamswp-auditor-role-end-date" name="<?php echo esc_attr(self::END_DATE); ?>" value="<?php echo esc_attr(self::end_date($user->ID)); ?>">
+                    <?php if (self::has_unreadable_end_date($user->ID)) { ?>
+                        <p class="description"><strong><?php esc_html_e('The stored end date cannot be read, so the account is refused. Set a date, or leave the field empty for no end date, and save.', 'uamswp-auditor-role'); ?></strong></p>
+                    <?php } ?>
                     <p class="description"><?php esc_html_e('Optional. The account can sign in through this date, in the site time zone, and is refused after it. Leave empty for no end date.', 'uamswp-auditor-role'); ?></p>
                 </td>
             </tr>

@@ -77,6 +77,37 @@ final class AccountTest extends IntegrationTestCase
         $this->assertSame('uamswp_auditor_role_expired', $refused->get_error_code());
     }
 
+    /**
+     * An end date set by hand in another format, as `wp user meta update`
+     * takes any text: the account is refused, never left open.
+     */
+    public function test_an_account_whose_end_date_cannot_be_read_is_refused(): void
+    {
+        foreach (['12/31/2099', '2099-02-30', 'next week'] as $stored) {
+            update_user_meta($this->auditor, Account::END_DATE, $stored);
+            $refused = $this->sign_in();
+
+            $this->assertInstanceOf(WP_Error::class, $refused, $stored);
+            $this->assertSame('uamswp_auditor_role_expired', $refused->get_error_code(), $stored);
+        }
+    }
+
+    /**
+     * The offboarding guide's advice rests on this: the end date stops a
+     * sign-in only while the account holds the role, so ending access means
+     * keeping the role or deleting the account.
+     */
+    public function test_a_passed_end_date_stops_a_sign_in_only_while_the_account_holds_the_role(): void
+    {
+        update_user_meta($this->auditor, Account::END_DATE, wp_date('Y-m-d', time() - DAY_IN_SECONDS));
+        $this->assertInstanceOf(WP_Error::class, $this->sign_in());
+
+        $this->user()->remove_role(Role::NAME);
+        clean_user_cache($this->auditor);
+
+        $this->assertInstanceOf(WP_User::class, $this->sign_in());
+    }
+
     public function test_an_account_with_no_end_date_never_expires(): void
     {
         delete_user_meta($this->auditor, Account::END_DATE);

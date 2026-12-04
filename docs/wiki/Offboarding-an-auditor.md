@@ -20,6 +20,8 @@ Compute the date with `wp_date()` as above, not with the shell's `date`: the end
 wp eval '$u = get_user_by("login", "<login>"); var_dump(UAMSWeb\AuditorRole\Account::is_expired($u->ID));'   # bool(true)
 ```
 
+The value must be a `Y-m-d` date that exists on the calendar. Any other value set by hand (`12/31/2026`, `2026-02-30`, a word) is read as an end date that has already passed, so the account is refused and its profile screen says the date cannot be read.
+
 On a multisite network the end date is one value for the account on every site.
 
 ## 2. Stop the network adding the login back (multisite only)
@@ -57,7 +59,9 @@ Store the export with the audit's records, outside this repository.
 - **Multisite, every site and the account:** `wp user delete <login> --network --yes`.
 - **Multisite, one site only:** `wp user delete <login> --url=<site URL> --yes` removes the account from that site and keeps it on the others.
 
-To keep the account but end its audit access instead, take the role off it on each site: `wp user remove-role <login> auditor`, with `--url=` per site on a network. Steps 1 and 3 already stop it signing in.
+To keep the account but end its audit access instead, skip this step and leave the Auditor role on it. Steps 1 and 3 stop it signing in only while it holds the role: the end date is read for an Auditor account alone.
+
+Do not take the role off (`wp user remove-role <login> auditor`) to end access. Without the role, the plugin no longer reads the end date, so the account signs in again, with none of the plugin's limits on its own profile. To end access for good, delete the account as above.
 
 ## 6. Check
 

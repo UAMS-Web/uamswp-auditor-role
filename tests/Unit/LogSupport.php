@@ -46,16 +46,45 @@ final class Uamswp_Auditor_Role_G3_Wpdb
     /** @var list<int|false> What each query() call returns, in order. */
     public array $query_returns = [];
 
+    /** @var bool Whether insert() fails, as wpdb's does for a value its column cannot hold. */
+    public bool $insert_fails = false;
+
+    /** The last error, as wpdb keeps it. */
+    public string $last_error = '';
+
+    /** @var array<string, mixed> What strip_invalid_text_for_column() answers, by column; a column not named comes back as given. */
+    public array $fitted = [];
+
+    /** @var list<array{string, string, string}> Each strip_invalid_text_for_column() call: table, column and value. */
+    public array $fit_calls = [];
+
     /**
      * @param  array<string, mixed>  $data
      * @param  list<string>  $format
      */
-    public function insert(string $table, array $data, array $format): int
+    public function insert(string $table, array $data, array $format): int|false
     {
         $this->inserted[] = ['__table' => $table] + $data;
         $this->formats[] = $format;
 
+        if ($this->insert_fails) {
+            $this->last_error = 'Processing the value for the following field failed: screen.';
+
+            return false;
+        }
+
         return 1;
+    }
+
+    /**
+     * Answer as wpdb does once a value fits its column: by the column given in
+     * $fitted, or the value unchanged.
+     */
+    public function strip_invalid_text_for_column(string $table, string $column, string $value): mixed
+    {
+        $this->fit_calls[] = [$table, $column, $value];
+
+        return array_key_exists($column, $this->fitted) ? $this->fitted[$column] : $value;
     }
 
     /**

@@ -62,6 +62,14 @@ function uamswp_auditor_role_g4_log_rows(): ArrayObject
 
             return 1;
         }
+
+        /**
+         * Every value fits its column here.
+         */
+        public function strip_invalid_text_for_column(string $table, string $column, string $value): string
+        {
+            return $value;
+        }
     };
 
     return $rows;
@@ -126,6 +134,39 @@ it('ends access after the end date, not on it', function (string $end, string $t
     'after' => ['2026-12-31', '2027-01-01', true],
     'no end date' => ['', '2099-01-01', false],
 ]);
+
+it('reads an end date that is set but cannot be read as unreadable', function (mixed $stored, bool $unreadable): void {
+    Functions\expect('get_user_meta')->once()->with(3, Account::END_DATE, true)->andReturn($stored);
+
+    expect(Account::has_unreadable_end_date(3))->toBe($unreadable);
+})->with([
+    'a date' => ['2026-12-31', false],
+    'a date with spaces' => [' 2026-12-31 ', false],
+    'none' => ['', false],
+    'only spaces' => ['  ', false],
+    'no meta at all' => [false, false],
+    'another format' => ['12/31/2026', true],
+    'a day the calendar lacks' => ['2026-02-30', true],
+    'a word' => ['soon', true],
+    'not a string' => [['2026-12-31'], true],
+    'a number' => [20261231, true],
+]);
+
+it('ends access when the end date cannot be read, whatever today is', function (): void {
+    Functions\when('get_user_meta')->justReturn('12/31/2026');
+    Functions\when('wp_date')->justReturn('2000-01-01');
+
+    expect(Account::is_expired(3))->toBeTrue();
+});
+
+it('refuses a sign-in whose end date cannot be read, naming it so', function (): void {
+    $rows = uamswp_auditor_role_g4_log_rows();
+    Functions\when('get_user_meta')->justReturn('12/31/2026');
+    Functions\when('__')->returnArg();
+
+    expect(Account::refuse_expired_login(uamswp_auditor_role_user_with(3, 'audit', ['auditor'])))->toBeInstanceOf(WP_Error::class)
+        ->and($rows[0])->toMatchArray(['event' => 'login_refused', 'detail' => 'end date unreadable']);
+});
 
 it('treats an unreadable date as not yet expired', function (): void {
     Functions\when('get_user_meta')->justReturn('2026-01-01');
@@ -248,7 +289,7 @@ it('prints nothing on another role\'s own profile', function (): void {
 it('shows the end date field on an Auditor\'s profile to someone who can manage it', function (): void {
     uamswp_auditor_role_g4_stub_output();
     Functions\expect('current_user_can')->once()->with('promote_user', 3)->andReturn(true);
-    Functions\expect('get_user_meta')->once()->with(3, Account::END_DATE, true)->andReturn('2026-12-31');
+    Functions\expect('get_user_meta')->twice()->with(3, Account::END_DATE, true)->andReturn('2026-12-31');
     Functions\expect('wp_nonce_field')->once()->with(Account::NONCE, Account::NONCE)->andReturnUsing(static function (): void {
         echo '[nonce]';
     });
@@ -261,7 +302,22 @@ it('shows the end date field on an Auditor\'s profile to someone who can manage 
         ->toContain('<h2>Auditor access</h2>')
         ->toContain('<label for="uamswp-auditor-role-end-date">End date</label>')
         ->toContain('name="'.Account::END_DATE.'" value="2026-12-31"')
-        ->toContain('Optional. The account can sign in through this date, in the site time zone, and is refused after it. Leave empty for no end date.');
+        ->toContain('Optional. The account can sign in through this date, in the site time zone, and is refused after it. Leave empty for no end date.')
+        ->and(str_contains($html, 'cannot be read'))->toBeFalse();
+});
+
+it('warns on the end date field when the stored date cannot be read', function (): void {
+    uamswp_auditor_role_g4_stub_output();
+    Functions\when('current_user_can')->justReturn(true);
+    Functions\when('get_user_meta')->justReturn('12/31/2026');
+    Functions\when('wp_nonce_field')->justReturn('');
+
+    ob_start();
+    Account::render_end_date_field(uamswp_auditor_role_user_with(3, 'audit', ['auditor']));
+    $html = (string) ob_get_clean();
+
+    expect($html)->toContain('value=""')
+        ->toContain('<p class="description"><strong>The stored end date cannot be read, so the account is refused. Set a date, or leave the field empty for no end date, and save.</strong></p>');
 });
 
 it('shows no end date field without the capability, or on another role\'s profile', function (): void {
