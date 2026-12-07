@@ -62,6 +62,17 @@ if (! defined('ABSPATH')) {
  */
 $uamswp_auditor_role_includes = (string) realpath(__DIR__.'/../includes');
 
+/*
+ * Pest's arch() reads a namespace's files from Composer's PSR-4 map, and the
+ * plugin loads through its own autoloader instead, so without this entry an
+ * arch() rule over `UAMSWeb\AuditorRole` inspects no file and passes whatever
+ * the code does. It is registered here, not in composer.json, because the
+ * plugin ships no Composer autoloader and the lock file stays untouched.
+ */
+if ($uamswp_auditor_role_composer instanceof ClassLoader) {
+    $uamswp_auditor_role_composer->addPsr4('UAMSWeb\\AuditorRole\\', $uamswp_auditor_role_includes);
+}
+
 if ($uamswp_auditor_role_is_mutant) {
     $uamswp_auditor_role_original = (string) realpath((string) $uamswp_auditor_role_original);
 
