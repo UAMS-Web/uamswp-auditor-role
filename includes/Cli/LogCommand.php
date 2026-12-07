@@ -114,8 +114,6 @@ final class LogCommand
 
         if ($stream === false) {
             WP_CLI::error('Could not open the output.');
-
-            return;
         }
 
         $header = true;
@@ -148,8 +146,6 @@ final class LogCommand
 
         if (! is_multisite()) {
             WP_CLI::error('--all-sites needs a multisite network.');
-
-            return;
         }
 
         foreach (Report::site_ids() as $blog_id) {
