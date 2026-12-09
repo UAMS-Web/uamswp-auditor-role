@@ -54,7 +54,7 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@2ac1dcb132a969466027ba3c2ae36eb6eee6b4fc # v0.23.2
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@bb0de0e38a5aa47cd89be5b91d6615db04c0f84d # v0.28.1
     with:
       linux-only: true
       mutate: false
