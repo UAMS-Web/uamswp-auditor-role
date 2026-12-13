@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Cast\RecastingRemovalRector;
 use Rector\DeadCode\Rector\If_\UnwrapFutureCompatibleIfPhpVersionRector;
@@ -30,12 +31,14 @@ return RectorConfig::configure()
         // finds a hook by the callable it was added with, and a first-class
         // callable is a new Closure on every call, so it could never be removed.
         ArrayToFirstClassCallableRector::class,
+        // Plugin files open with WordPress's `defined('ABSPATH') || exit;` guard,
+        // which Rector 2.9.3 would rewrite as an if block wherever it appears.
+        InlineIfToExplicitIfRector::class,
     ])
     ->withPreparedSets(
         deadCode: true,
         codeQuality: true,
         typeDeclarations: true,
-        earlyReturn: true,
     )
     // The supported floor, not the development PHP.
     ->withPhpVersion(PhpVersion::PHP_82)
