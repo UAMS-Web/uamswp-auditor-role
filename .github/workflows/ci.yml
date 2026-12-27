@@ -3,9 +3,10 @@ name: CI
 # The checks this plugin runs. The lint and unit chain is the shared one,
 # `UAMS-Web/uams-ci-workflows`, called by the `checks` job, so one definition serves every
 # UAMS-Web repository and this plugin carries no copy that drifts. The call switches on the
-# three jobs only a plugin runs (`floor-lint`, `download-archive`, `phpcs`), runs on Linux
-# only, runs the Unit suite as `composer test:unit`, and leaves the chain's mutation jobs
-# off. The chain's own header lists every input and its default.
+# three jobs only a plugin runs (`floor-lint`, `download-archive`, `phpcs`), runs the Unit
+# suite as `composer test:unit` on Linux, Windows and macOS and every other job on Linux
+# only, checks the mutation annotations, and leaves the chain's mutation run off. The
+# chain's own header lists every input and its default.
 #
 # The call names the release's commit, with the tag in a comment, not the tag itself.
 # A tag can be moved to other code by anyone who can push to `UAMS-Web/uams-ci-workflows`
@@ -60,6 +61,9 @@ jobs:
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@f3297abb1ce229ec77feb315c2c70fee135fda77 # v0.39.6
     with:
       linux-only: true
+      # Some Unit tests depend on the platform: they compare real paths, write class files and load
+      # them, and run the repository's own scripts (UAMS-Web/uamswp-auditor-role#188).
+      all-platform-jobs: 'pest mutate-ignore'
       mutate: false
       # Checks the `@pest-mutate-ignore` annotations, which `mutate: false` would skip.
       mutate-ignore: true
