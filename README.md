@@ -63,9 +63,9 @@ Code under `includes/` is held to **mutation-clean**, not to a line-coverage per
 
 An uncovered mutant (no test reaches the line) and an untested one (a test reaches it but nothing fails) both fail the bar. Line coverage only shows what a test touched; `composer test:coverage` is for finding where to start.
 
-Read a run before trusting it. `0 Mutations for 0 Files created` is a setup failure (a wrong `--path`, no PCOV, no covering test), never a pass, and `scripts/check-mutation-run.php <log>` fails on it. A mutant whose child process crashes is scored as killed, so a run that kills everything deserves a second look: `tests/bootstrap.php` carries the fix for the one such crash found so far, between Pest's mutation stream wrapper and Patchwork. A mutant that times out also reads as killed to Pest but fails the checker, so a test that calls back into the class under test fails on re-entry instead of recursing, and test stand-ins for the database fail on a read nobody queued instead of looping.
+Read a run before trusting it. `0 Mutations for 0 Files created` is a setup failure (a wrong `--path`, no PCOV, no covering test), never a pass, and `.claude/skills/pest-testing/scripts/check-mutation-run.php <log>` fails on it. A mutant whose child process crashes is scored as killed, so a run that kills everything deserves a second look: `tests/bootstrap.php` carries the fix for the one such crash found so far, between Pest's mutation stream wrapper and Patchwork. A mutant that times out also reads as killed to Pest but fails the checker, so a test that calls back into the class under test fails on re-entry instead of recursing, and test stand-ins for the database fail on a read nobody queued instead of looping.
 
-The screen walk's classes in `tests/Walk/src/` are held to the same bar. CI's `mutate` job mutates the PHP files under `includes/` and `tests/Walk/src/` that a pull request (or a push to `main`) adds or changes, and fails on any mutant not killed. A manual run of the workflow mutates everything, and so does the weekly scheduled run (Mondays, on `main`), which catches decay no pull request touches.
+The screen walk's classes in `tests/Walk/src/` are held to the same bar. CI's `Mutation score` job, part of the shared chain, mutates the PHP files under `includes/` and `tests/Walk/src/` that a pull request (or a push to `main`) adds or changes, and fails on any mutant not killed. A manual run of the workflow mutates everything, and so does the weekly scheduled run (Mondays, on `main`), which catches decay no pull request touches.
 
 Both need a coverage driver. PCOV locally: `pecl install pcov`, or the extension Herd bundles.
 
@@ -79,7 +79,7 @@ It boots WordPress through `wp-phpunit` and **drops and rebuilds every table in 
 
 ## Public by default, and the switch for a private plugin
 
-A plugin made from the template is **public** and runs its checks in GitHub Actions (`.github/workflows/ci.yml`), which calls the shared chain in `UAMS-Web/uams-ci-workflows` and keeps `integration`, `mutate` and `walk` as plain jobs beside the call.
+A plugin made from the template is **public** and runs its checks in GitHub Actions (`.github/workflows/ci.yml`), which calls the shared chain in `UAMS-Web/uams-ci-workflows` and keeps `integration` and `walk` as plain jobs beside the call.
 
 To make a plugin **private**: make the repository private, delete `.github/workflows/ci.yml`, and run the same checks with the shared local CI runner instead (the `local-ci` skill and its `local-ci.json` template, delivered by the sync). Private repositories pay for Actions minutes, so the local runner is the default there. Keep `release.yml`; it only runs when a release is published.
 
