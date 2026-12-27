@@ -1,5 +1,3 @@
-Written against v0.8.0.
-
 An Auditor account has no end date unless one is set, so ending an auditor's access is a deliberate step.
 
 Commands are WP-CLI, run from the WordPress root. On a multisite network, a command without `--url` acts on the main site; add `--url=<site URL>` to act on another. Replace `<login>` with the auditor's login. To remove the plugin itself rather than one auditor, see [Remove the plugin](Deploying-the-plugin.md#remove-the-plugin).

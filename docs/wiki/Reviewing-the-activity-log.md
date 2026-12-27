@@ -1,5 +1,3 @@
-Written against v0.8.0.
-
 The activity log is a control only if someone reads it. Who reviews it is each deployment's decision; this page says where to read it and what to look for. Commands are WP-CLI, run from the WordPress root; on a multisite network, a command without `--url` acts on the main site.
 
 ## Where to read it

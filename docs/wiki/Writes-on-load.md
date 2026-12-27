@@ -1,5 +1,3 @@
-Written against v0.8.0.
-
 The database guard refuses every statement that is not a read during an Auditor session ([#9](https://github.com/UAMS-Web/uamswp-auditor-role/issues/9)). Some screens write on an ordinary page load, so for an auditor those writes fail. Each one found is listed here with the decision for it. The `db_refused` rows of the activity log name the table and, for options, the option, so a new case can be read from the log.
 
 Found on a local multisite copy running a production plugin set (WordPress 6.8.8) by signing in as an auditor and opening the dashboard, the post and page lists, Settings, the profile, and a subsite dashboard.

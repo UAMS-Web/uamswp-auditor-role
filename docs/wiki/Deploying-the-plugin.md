@@ -1,5 +1,3 @@
-Written against v0.8.0.
-
 At the end of this walkthrough the plugin runs as a must-use plugin on the install, its files are checked against the release, and an Auditor account can sign in and see the **Read-only audit mode** badge in the admin bar. To remove it later, see [Remove the plugin](#remove-the-plugin).
 
 You need WordPress 6.8 or newer, PHP 8.2 or newer, WP-CLI, and write access to `wp-content/mu-plugins/`.
