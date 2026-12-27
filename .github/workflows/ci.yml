@@ -44,8 +44,11 @@ on:
     - cron: '17 7 * * 1'
   workflow_dispatch:
 
+# A new push to a pull request cancels that pull request's stale run. Every other run gets a group
+# of its own, keyed on the commit: GitHub cancels the pending run of a shared group whatever
+# `cancel-in-progress` says, and that commit would then have no passing run to tag a release from.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -58,6 +61,9 @@ jobs:
     with:
       linux-only: true
       mutate: false
+      # Checks the `@pest-mutate-ignore` annotations, which `mutate: false` would skip.
+      mutate-ignore: true
+      mutate-ignore-paths: 'includes tests/Walk/src'
       floor-lint: true
       floor-lint-php: '8.2'
       download-archive: true
