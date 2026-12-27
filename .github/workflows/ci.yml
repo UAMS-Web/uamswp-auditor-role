@@ -60,10 +60,10 @@ jobs:
   checks:
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@f3297abb1ce229ec77feb315c2c70fee135fda77 # v0.39.6
     with:
-      linux-only: true
-      # Some Unit tests depend on the platform: they compare real paths, write class files and load
-      # them, and run the repository's own scripts (UAMS-Web/uamswp-auditor-role#188).
-      all-platform-jobs: 'pest mutate-ignore'
+      # The chain runs a job on Linux only unless it is named here. Some Unit tests depend on the
+      # platform: they compare real paths, write class files and load them, and run the
+      # repository's own scripts (UAMS-Web/uamswp-auditor-role#188).
+      all-platform-jobs: 'pest'
       mutate: false
       # Checks the `@pest-mutate-ignore` annotations, which `mutate: false` would skip.
       mutate-ignore: true

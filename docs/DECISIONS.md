@@ -74,7 +74,7 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 - **A child-process fix in `tests/bootstrap.php`.** Pest swaps a mutant in through a `file://` stream wrapper, and Patchwork (Brain Monkey) wraps the same protocol. In a mutant's child the two collided on a directory call and the child fatal-errored before any test ran, and Pest scores a failed child as killed. Every mutant read as killed whatever the tests asserted. In a child, the bootstrap now turns Pest's wrapper off before Patchwork loads and loads the mutated copy through the plugin's class path. A planted mutant no test can see now survives, and a planted mutant a test asserts against is killed.
 - **The CI job mutates changed files only, on a push to `main` as well as on a pull request.** The shared template mutates everything on a push. Until each class reaches the bar under its own issue, that would hold `main` red for code no pull request touched. A manual run still mutates everything, and a weekly schedule (Mondays) runs the same full pass on `main` to catch decay no pull request touches (#42).
 - **The run is read by `scripts/check-mutation-run.php`**, not by Pest's exit status alone: it fails on zero mutants and on any untested or uncovered mutant. The `pest-testing` skill's checker it replaces is not synced to this repository.
-- **Linux only**, like every other job here.
+- **Linux only.** Pest itself has run on Windows and macOS too since 2026-12-27 (#201).
 
 **Why.** The later issues close against a mutation-clean bar, and a bar is only as good as the instrument that measures it. The collision was found because a mutant planted to be unkillable was reported killed.
 
@@ -473,3 +473,16 @@ An independent review of the branch found the comment exposure, the ACF fallback
 **Rejected.** A checkbox on the Auditor settings screen (a new stored setting to build and maintain, for a choice every site makes the same way). Leaving it off by default (each site keeps needing the file).
 
 **Companion.** #160; the wiki pages Filters, How the guard works and Writes on load.
+
+## 2026-12-27 The Unit suite runs on Windows and macOS too (#188) (area: operations)
+
+**Decision.**
+
+- **Pest runs on Linux, Windows and macOS**, through `all-platform-jobs: 'pest'` in `ci.yml`. Every other job stays on Linux.
+- **The annotation check (`mutate-ignore`) stays on Linux.** One run on all three platforms read the same 39 files and found the same annotation, because `.gitattributes` pins the files to LF.
+
+**Why.** Some tests compare real paths, write class files and load them, or run the repository's own scripts, and the plugin is developed on Windows and macOS. The first run passed on macOS and found two faults in the tests on Windows. The repository is public, so the extra runs cost no Actions minutes.
+
+**Rejected.** Windows only. Linux only: the reason given for the mutation job in 2026-11-06 did not cover the tests that depend on the platform.
+
+**Companion.** #188 for the decision, #201 for the first run.
