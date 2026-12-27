@@ -5,8 +5,8 @@ name: CI
 # UAMS-Web repository and this plugin carries no copy that drifts. The call switches on the
 # three jobs only a plugin runs (`floor-lint`, `download-archive`, `phpcs`), runs the Unit
 # suite as `composer test:unit` on Linux, Windows and macOS and every other job on Linux
-# only, checks the mutation annotations, and leaves the chain's mutation run off. The
-# chain's own header lists every input and its default.
+# only, and switches on the mutation run (`mutate`), which checks the mutation annotations
+# too. The chain's own header lists every input and its default.
 #
 # The call names the release's commit, with the tag in a comment, not the tag itself.
 # A tag can be moved to other code by anyone who can push to `UAMS-Web/uams-ci-workflows`
@@ -15,9 +15,8 @@ name: CI
 # `git ls-remote <repository> 'refs/tags/vX.Y.Z' 'refs/tags/vX.Y.Z^{}'` (the `^{}` line when
 # the tag is annotated, the only line when it is not) and change both.
 #
-# Three jobs stay here as plain jobs beside the call, because the chain does not cover them:
-# `integration` (a MySQL service and a WordPress download), `mutate` (this plugin's own
-# changed-files selection and run check, docs/DECISIONS.md) and `walk` (the screen walk).
+# Two jobs stay here as plain jobs beside the call, because the chain does not cover them:
+# `integration` (a MySQL service and a WordPress download) and `walk` (the screen walk).
 #
 # The last job, `CI`, is the one check a ruleset requires from this workflow (with the two
 # pull-request-body checks, `Attribution footer` and `Closing keywords`). It `needs:` the
@@ -64,9 +63,12 @@ jobs:
       # platform: they compare real paths, write class files and load them, and run the
       # repository's own scripts (UAMS-Web/uamswp-auditor-role#188).
       all-platform-jobs: 'pest'
-      mutate: false
-      # Checks the `@pest-mutate-ignore` annotations, which `mutate: false` would skip.
-      mutate-ignore: true
+      # A pull request or a push mutates the PHP files it adds or changes under these paths; the
+      # weekly schedule and a manual run mutate every PHP file under them. The paths are the ones
+      # `composer mutate` names.
+      mutate: true
+      mutate-paths: 'includes tests/Walk/src'
+      # Where the annotation checks look for `@pest-mutate-ignore`.
       mutate-ignore-paths: 'includes tests/Walk/src'
       floor-lint: true
       floor-lint-php: '8.2'
@@ -113,94 +115,6 @@ jobs:
           mkdir -p "$WP_TESTS_ABSPATH"
           curl -fsSL "https://wordpress.org/wordpress-${WP_VERSION}.tar.gz" | tar -xz -C "$WP_TESTS_ABSPATH" --strip-components=1
       - run: composer test:integration
-
-  mutate:
-    name: Mutation score (changed files, with PCOV)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # An explicit `bash` runs each step with `-eo pipefail`, so the run step's `| tee`
-    # reports Pest's status, not tee's.
-    defaults:
-      run:
-        shell: bash
-    steps:
-      # Depth 2: on a pull request the checkout is GitHub's merge commit, whose first parent
-      # is the base branch; on a push it is the pushed commit, whose first parent is the one
-      # before it.
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - uses: ./.github/actions/setup
-        with:
-          coverage: pcov
-
-      # Mutate only the PHP files under includes/ and tests/Walk/src/ that this change adds, changes or renames.
-      # A change that touches none passes with the reason printed. A manual run and the
-      # weekly schedule mutate everything `composer mutate` covers.
-      - name: Select the files to mutate
-        id: select
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = "workflow_dispatch" ] || [ "$EVENT" = "schedule" ]; then
-            echo "mode=full" >> "$GITHUB_OUTPUT"
-            echo "A $EVENT run: mutating everything composer mutate covers."
-            exit 0
-          fi
-          if ! git rev-parse --verify --quiet HEAD^1 > /dev/null; then
-            echo "::error::HEAD has no parent in this checkout, so the change cannot be read."
-            exit 1
-          fi
-          # NUL-separated, so a name git would quote (non-ASCII, a tab) is read as it is.
-          list=$(mktemp)
-          git diff -z --name-only --diff-filter=AMR HEAD^1 HEAD -- includes tests/Walk/src > "$list"
-          files=()
-          while IFS= read -r -d '' f; do
-            [[ "$f" == *.php ]] || continue
-            if [[ "$f" == *,* || "$f" == *$'\n'* ]]; then
-              echo "::error::A changed path holds a comma or a newline, which --path cannot carry: $f"
-              exit 1
-            fi
-            files+=("$f")
-          done < "$list"
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "No PHP file under includes/ or tests/Walk/src/ is added or changed, so there is nothing to mutate."
-            exit 0
-          fi
-          echo "Mutating ${#files[@]} changed file(s):"
-          printf '%s\n' "${files[@]}"
-          echo "mode=changed" >> "$GITHUB_OUTPUT"
-          echo "paths=$(IFS=,; echo "${files[*]}")" >> "$GITHUB_OUTPUT"
-
-      # `composer mutate` passes --min=100, so Pest fails the step on any mutant not killed.
-      # The later --path replaces the script's own. The log is kept for the check below.
-      - name: Run mutation testing
-        if: steps.select.outputs.mode != 'none'
-        env:
-          MODE: ${{ steps.select.outputs.mode }}
-          PATHS: ${{ steps.select.outputs.paths }}
-        run: |
-          if [ "$MODE" = "changed" ]; then
-            composer mutate -- --ignore-min-score-on-zero-mutations --path="$PATHS" 2>&1 | tee mutate.log
-          else
-            composer mutate 2>&1 | tee mutate.log
-          fi
-
-      # Reads the log, not the exit status: fails on zero mutants and on any untested or
-      # uncovered mutant. Runs even when the step above failed, so the log's own account is
-      # printed. Changed files that produce no mutants with PCOV loaded hold no code a
-      # mutator changes, which is a pass; zero mutants on a full run still fails.
-      - name: Check the mutation run
-        if: always() && steps.select.outputs.mode != 'none'
-        env:
-          MODE: ${{ steps.select.outputs.mode }}
-        run: |
-          if [ "$MODE" = "changed" ] && php -r 'exit(extension_loaded("pcov") && ini_get("pcov.enabled") ? 0 : 1);'; then
-            php scripts/check-mutation-run.php mutate.log --allow-zero
-          else
-            php scripts/check-mutation-run.php mutate.log
-          fi
 
   walk:
     name: Screen walk (multisite)
@@ -310,7 +224,7 @@ jobs:
   # The one check a ruleset requires from this workflow.
   ci:
     name: CI
-    needs: [checks, integration, mutate, walk]
+    needs: [checks, integration, walk]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

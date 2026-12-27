@@ -73,7 +73,7 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 - **`composer mutate`** runs Pest's `--mutate --everything --parallel --min=100 --path=includes`, so it exits non-zero on any mutant not killed. `--everything` because the tests do not declare `covers()`. A later `--path` scopes it to one class.
 - **A child-process fix in `tests/bootstrap.php`.** Pest swaps a mutant in through a `file://` stream wrapper, and Patchwork (Brain Monkey) wraps the same protocol. In a mutant's child the two collided on a directory call and the child fatal-errored before any test ran, and Pest scores a failed child as killed. Every mutant read as killed whatever the tests asserted. In a child, the bootstrap now turns Pest's wrapper off before Patchwork loads and loads the mutated copy through the plugin's class path. A planted mutant no test can see now survives, and a planted mutant a test asserts against is killed.
 - **The CI job mutates changed files only, on a push to `main` as well as on a pull request.** The shared template mutates everything on a push. Until each class reaches the bar under its own issue, that would hold `main` red for code no pull request touched. A manual run still mutates everything, and a weekly schedule (Mondays) runs the same full pass on `main` to catch decay no pull request touches (#42).
-- **The run is read by `scripts/check-mutation-run.php`**, not by Pest's exit status alone: it fails on zero mutants and on any untested or uncovered mutant. The `pest-testing` skill's checker it replaces is not synced to this repository.
+- **The run is read by `scripts/check-mutation-run.php`**, not by Pest's exit status alone: it fails on zero mutants and on any untested or uncovered mutant. The `pest-testing` skill's checker it replaces was not synced to this repository then. Since 2026-12-27 the shared chain runs the pass and reads it with that checker, which is synced now, and the plugin's own copy is gone (#202).
 - **Linux only.** Pest itself has run on Windows and macOS too since 2026-12-27 (#201).
 
 **Why.** The later issues close against a mutation-clean bar, and a bar is only as good as the instrument that measures it. The collision was found because a mutant planted to be unkillable was reported killed.
@@ -128,13 +128,13 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Decision.**
 
 - **`ci.yml` calls `UAMS-Web/uams-ci-workflows` (pinned to `v0.9.0`) through one `checks` job** for the lint, static-analysis and Unit chain, with `floor-lint`, `download-archive` and `phpcs` switched on, `linux-only`, and `pest-command: composer test:unit`. Since 2026-12-27 the call no longer sets `linux-only`, and Pest runs on Windows and macOS too (#201). The job named `CI` stays and `needs:` the call and the plain jobs.
-- **`integration`, `mutate` and `walk` stay as plain jobs beside the call.** The chain has no MySQL service or WordPress download, this plugin's `mutate` selects changed files under `includes/` and `tests/Walk/src/` and reads its run with `scripts/check-mutation-run.php`, and the screen walk is this plugin's own. The call passes `mutate: false`, so the chain's mutation jobs do not run.
+- **`integration`, `mutate` and `walk` stay as plain jobs beside the call.** Since 2026-12-27 only `integration` and `walk` do; `mutate` moved into the call (#202). The reasons as they stood: The chain has no MySQL service or WordPress download, this plugin's `mutate` selects changed files under `includes/` and `tests/Walk/src/` and reads its run with `scripts/check-mutation-run.php`, and the screen walk is this plugin's own. The call passes `mutate: false`, so the chain's mutation jobs do not run.
 - **The setup action installs the Integration suite's Composer setup by default**, as the plugin template's does, because the chain's PHPStan job calls the action with no inputs and the analysis scans `tests/Integration/vendor`.
 - **The three plain jobs no longer wait on `rector` and `phpstan`**, which now run inside the call; they run beside it.
 
 **Why.** One CI definition for every repository, with nothing the old file checked left uncovered.
 
-**Rejected.** Moving `mutate` into the chain (mutation testing is out of scope for #39, and the chain's job reads its run with a different script). Passing `integration: 'true'` from the caller (the chain gives a caller no way to set the called action's inputs).
+**Rejected.** Moving `mutate` into the chain (mutation testing is out of scope for #39, and the chain's job reads its run with a different script; both reasons ended, and it moved on 2026-12-27, #202). Passing `integration: 'true'` from the caller (the chain gives a caller no way to set the called action's inputs).
 
 ## 2026-11-10 ShortPixel's background processor in an Auditor session (area: third-party plugins)
 
