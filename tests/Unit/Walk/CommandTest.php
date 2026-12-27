@@ -26,7 +26,8 @@ it('does not return the stderr of the command', function (): void {
 });
 
 it('runs the command in the directory it is given', function (): void {
-    expect(Command::run([PHP_BINARY, '-r', 'echo getcwd();'], sys_get_temp_dir()))->toBe(['stdout' => realpath(sys_get_temp_dir()), 'status' => 0]);
+    // realpath() in the child too: Windows may give the same folder in its short form, such as RUNNER~1.
+    expect(Command::run([PHP_BINARY, '-r', 'echo realpath(getcwd());'], sys_get_temp_dir()))->toBe(['stdout' => realpath(sys_get_temp_dir()), 'status' => 0]);
 });
 
 it('gives the child its own stderr, not the stderr it was started with', function (): void {

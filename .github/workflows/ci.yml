@@ -3,9 +3,10 @@ name: CI
 # The checks this plugin runs. The lint and unit chain is the shared one,
 # `UAMS-Web/uams-ci-workflows`, called by the `checks` job, so one definition serves every
 # UAMS-Web repository and this plugin carries no copy that drifts. The call switches on the
-# three jobs only a plugin runs (`floor-lint`, `download-archive`, `phpcs`), runs on Linux
-# only, runs the Unit suite as `composer test:unit`, and leaves the chain's mutation jobs
-# off. The chain's own header lists every input and its default.
+# three jobs only a plugin runs (`floor-lint`, `download-archive`, `phpcs`), runs the Unit
+# suite as `composer test:unit` on Linux, Windows and macOS and every other job on Linux
+# only, checks the mutation annotations, and leaves the chain's mutation run off. The
+# chain's own header lists every input and its default.
 #
 # The call names the release's commit, with the tag in a comment, not the tag itself.
 # A tag can be moved to other code by anyone who can push to `UAMS-Web/uams-ci-workflows`
@@ -44,8 +45,11 @@ on:
     - cron: '17 7 * * 1'
   workflow_dispatch:
 
+# A new push to a pull request cancels that pull request's stale run. Every other run gets a group
+# of its own, keyed on the commit: GitHub cancels the pending run of a shared group whatever
+# `cancel-in-progress` says, and that commit would then have no passing run to tag a release from.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -56,8 +60,14 @@ jobs:
   checks:
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@f3297abb1ce229ec77feb315c2c70fee135fda77 # v0.39.6
     with:
-      linux-only: true
+      # The chain runs a job on Linux only unless it is named here. Some Unit tests depend on the
+      # platform: they compare real paths, write class files and load them, and run the
+      # repository's own scripts (UAMS-Web/uamswp-auditor-role#188).
+      all-platform-jobs: 'pest'
       mutate: false
+      # Checks the `@pest-mutate-ignore` annotations, which `mutate: false` would skip.
+      mutate-ignore: true
+      mutate-ignore-paths: 'includes tests/Walk/src'
       floor-lint: true
       floor-lint-php: '8.2'
       download-archive: true

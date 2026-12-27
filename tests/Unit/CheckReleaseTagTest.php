@@ -117,6 +117,11 @@ function uamswp_auditor_role_g8_remove(string $path): void
 
     foreach ($items as $item) {
         if ($item instanceof SplFileInfo) {
+            // Git makes its object files read-only, and Windows does not delete a read-only file.
+            if ($item->isFile() && ! $item->isLink()) {
+                chmod($item->getPathname(), 0644);
+            }
+
             $item->isDir() && ! $item->isLink() ? rmdir($item->getPathname()) : unlink($item->getPathname());
         }
     }
